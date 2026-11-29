@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   SafeAreaView,
@@ -19,6 +19,7 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useOrderStore } from '@/store/order-store';
+import { useAuthStore } from '@/store/auth-store';
 import { AppButton, BadgeVariant, StatusBadge } from '@/components/ui';
 import { Order } from '@/types';
 
@@ -35,6 +36,14 @@ export default function OrdersScreen() {
   const router = useRouter();
   const theme = useTheme();
   const orders = useOrderStore((state) => state.orders);
+  const fetchOrders = useOrderStore((state) => state.fetchOrders);
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => {
+    if (accessToken) {
+      fetchOrders(accessToken);
+    }
+  }, [accessToken, fetchOrders]);
 
   const [filter, setFilter] = useState<OrderFilter>('All');
 

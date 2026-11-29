@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useRecentlyViewedStore } from '@/store/recently-viewed-store';
 import { ProductCard } from '@/components/ui/product-card';
-import { MOCK_PRODUCTS, MOCK_CATEGORIES } from '@/data/mock-data';
+import { useCatalogStore } from '@/store/catalog-store';
 import { Product } from '@/types';
 
 type SortOption = 'popular' | 'price_low' | 'price_high' | 'rating';
@@ -25,6 +25,8 @@ export default function SearchScreen() {
   const router = useRouter();
   const theme = useTheme();
 
+  const products = useCatalogStore((state) => state.products);
+  const categories = useCatalogStore((state) => state.categories);
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
   const addRecentlyViewed = useRecentlyViewedStore((state) => state.addRecentlyViewed);
@@ -34,7 +36,7 @@ export default function SearchScreen() {
   const [sortBy, setSortBy] = useState<SortOption>('popular');
 
   const filteredProducts = useMemo(() => {
-    let list = [...MOCK_PRODUCTS];
+    let list = [...products];
 
     if (selectedCategoryId) {
       list = list.filter((p) => p.categoryId === selectedCategoryId);
@@ -60,7 +62,7 @@ export default function SearchScreen() {
     }
 
     return list;
-  }, [query, selectedCategoryId, sortBy]);
+  }, [products, query, selectedCategoryId, sortBy]);
 
   const handleOpenProduct = (product: Product) => {
     addRecentlyViewed(product);
@@ -117,7 +119,7 @@ export default function SearchScreen() {
           </Text>
         </Pressable>
 
-        {MOCK_CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const isSelected = selectedCategoryId === cat.id;
           return (
             <Pressable

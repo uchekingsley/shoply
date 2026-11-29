@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   FlatList,
   SafeAreaView,
@@ -22,31 +22,37 @@ import {
   FlashDealsSection,
 } from '@/components/home';
 import { ProductCard, AuthModal } from '@/components/ui';
-import { MOCK_PRODUCTS } from '@/data/mock-data';
+import { useCatalogStore } from '@/store/catalog-store';
 import { Category, Product } from '@/types';
 
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const products = useCatalogStore((state) => state.products);
+  const fetchCatalog = useCatalogStore((state) => state.fetchCatalog);
   const recentlyViewed = useRecentlyViewedStore((state) => state.recentlyViewed);
   const addRecentlyViewed = useRecentlyViewedStore((state) => state.addRecentlyViewed);
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
+
+  useEffect(() => {
+    fetchCatalog();
+  }, [fetchCatalog]);
 
   // Selected category filter
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [authModalVisible, setAuthModalVisible] = useState(false);
 
   // Filtered lists
-  const flashDeals = useMemo(() => MOCK_PRODUCTS.filter((p) => p.isFlashDeal), []);
-  const bestSellers = useMemo(() => MOCK_PRODUCTS.filter((p) => p.isBestSeller), []);
+  const flashDeals = useMemo(() => products.filter((p) => p.isFlashDeal), [products]);
+  const bestSellers = useMemo(() => products.filter((p) => p.isBestSeller), [products]);
 
   const displayedProducts = useMemo(() => {
     if (selectedCategory) {
-      return MOCK_PRODUCTS.filter((p) => p.categoryId === selectedCategory.id);
+      return products.filter((p) => p.categoryId === selectedCategory.id);
     }
-    return MOCK_PRODUCTS;
-  }, [selectedCategory]);
+    return products;
+  }, [selectedCategory, products]);
 
   const handleOpenProduct = (product: Product) => {
     addRecentlyViewed(product);
@@ -74,14 +80,14 @@ export default function HomeScreen() {
 
         {/* 2. Search Bar Header */}
         <SearchBarHeader
-          onSearchPress={() => router.push('/search' as any)}
-          onCartPress={() => router.push('/explore')}
+          onSearchPress={() => router.push('/search')}
+          onCartPress={() => router.push('/cart')}
         />
 
         {/* 3. Promotional Carousel */}
         <PromoCarousel
           onBannerPress={(_, catId) => {
-            const found = MOCK_PRODUCTS.find((p) => p.categoryId === catId);
+            const found = products.find((p) => p.categoryId === catId);
             if (found) {
               setSelectedCategory({
                 id: catId!,

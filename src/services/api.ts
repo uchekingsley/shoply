@@ -1,0 +1,182 @@
+import { Platform } from 'react-native';
+import {
+  Category,
+  DeliveryAddress,
+  Order,
+  PaymentMethod,
+  Product,
+  User,
+} from '@/types';
+
+/**
+ * Resolve Flask API base URL:
+ * - Physical device: set EXPO_PUBLIC_API_URL in Shoply/.env (e.g. http://192.168.x.x:5000/api)
+ * - Android Emulator: 10.0.2.2 maps to host machine's localhost
+ * - iOS Simulator / Web: localhost
+ */
+const DEFAULT_BASE_URL =
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:5000/api'
+    : 'http://localhost:5000/api';
+
+export const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || DEFAULT_BASE_URL;
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit & { token?: string | null; timeoutMs?: number } = {}
+): Promise<T> {
+  const { token, timeoutMs = 8000, headers, ...rest } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(headers || {}),
+      },
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new ApiError(
+        data?.error || 'Something went wrong. Please try again.',
+        response.status
+      );
+    }
+
+    return data as T;
+  } catch (err: any) {
+    if (err instanceof ApiError) throw err;
+    if (err?.name === 'AbortError') {
+      throw new ApiError(
+        'Request timed out. Please check your connection and try again.',
+        408
+      );
+    }
+    throw new ApiError(
+      'Unable to reach Shoply server. Make sure Flask is running.',
+      0
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const authApi = {
+  register: (payload: {
+    fullName: string;
+    email?: string;
+    phoneNumber?: string;
+    password: string;
+  }) =>
+    apiFetch<{ accessToken: string; user: User }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  login: (payload: { identifier: string; password: string }) =>
+    apiFetch<{ accessToken: string; user: User }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  me: (token: string) =>
+    apiFetch<{ user: User }>('/auth/me', { token }),
+};
+
+export const catalogApi = {
+  getCategories: () =>
+    apiFetch<{ categories: Category[] }>('/categories'),
+
+  getProducts: (params?: {
+    category?: string;
+    q?: string;
+    sort?: string;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.category) searchParams.set('category', params.category);
+    if (params?.q) searchParams.set('q', params.q);
+    if (params?.sort) searchParams.set('sort', params.sort);
+    const qs = searchParams.toString();
+    return apiFetch<{ products: Product[] }>(
+      `/products${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  getProduct: (id: string) =>
+    apiFetch<{ product: Product }>(`/products/${id}`),
+};
+
+export const addressApi = {
+  list: (token: string) =>
+    apiFetch<{ addresses: DeliveryAddress[] }>('/addresses', { token }),
+
+  create: (token: string, payload: Omit<DeliveryAddress, 'id'>) =>
+    apiFetch<{ address: DeliveryAddress }>('/addresses', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }),
+
+  setDefault: (token: string, id: string) =>
+    apiFetch<{ address: DeliveryAddress }>(`/addresses/${id}/default`, {
+      method: 'PATCH',
+      token,
+    }),
+
+  remove: (token: string, id: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(`/addresses/${id}`, {
+      method: 'DELETE',
+      token,
+    }),
+};
+
+export const cartApi = {
+  merge: (
+    token: string,
+    items: { productId: string; variationId?: string; quantity: number }[]
+  ) =>
+    apiFetch<{ items: any[]; warnings: string[] }>('/cart/merge', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ items }),
+    }),
+};
+
+export const orderApi = {
+  list: (token: string) =>
+    apiFetch<{ orders: Order[] }>('/orders', { token }),
+
+  getById: (token: string, id: string) =>
+    apiFetch<{ order: Order }>(`/orders/${id}`, { token }),
+
+  create: (
+    token: string,
+    payload: {
+      items: { productId: string; variationId?: string; quantity: number }[];
+      addressId: string;
+      paymentMethod: PaymentMethod;
+      promoCode?: string;
+    }
+  ) =>
+    apiFetch<{ order: Order }>('/orders', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }),
+};
+

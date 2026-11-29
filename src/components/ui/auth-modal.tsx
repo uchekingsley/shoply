@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Palette, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/auth-store';
+import { useCartStore } from '@/store/cart-store';
+import { cartApi } from '@/services/api';
 import { AppButton } from './app-button';
 import { AppInput } from './app-input';
 
@@ -34,13 +36,13 @@ export function AuthModal({
   onConfirm,
 }: AuthModalProps) {
   const theme = useTheme();
-  const loginWithEmail = useAuthStore((state) => state.loginWithEmail);
-  const loginWithPhone = useAuthStore((state) => state.loginWithPhone);
+  const login = useAuthStore((state) => state.login);
+  const register = useAuthStore((state) => state.register);
+  const cartItems = useCartStore((state) => state.items);
 
   const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
   const [isSignUp, setIsSignUp] = useState(false);
 
-  // Form fields
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -61,6 +63,22 @@ export function AuthModal({
     onClose();
   };
 
+  const syncGuestCartAfterAuth = async (token?: string) => {
+    if (!token || cartItems.length === 0) return;
+    try {
+      await cartApi.merge(
+        token,
+        cartItems.map((i) => ({
+          productId: i.productId,
+          variationId: i.variationId,
+          quantity: i.quantity,
+        }))
+      );
+    } catch {
+      // Non-blocking: local cart remains intact
+    }
+  };
+
   const handleSubmit = async () => {
     setErrorMessage(null);
     setIsLoading(true);
@@ -68,43 +86,39 @@ export function AuthModal({
     try {
       if (isSignUp && !fullName.trim()) {
         setErrorMessage('Please enter your full name.');
-        setIsLoading(false);
+        return;
+      }
+      if (authMethod === 'email' && (!email.trim() || !email.includes('@'))) {
+        setErrorMessage('Please provide a valid email address.');
+        return;
+      }
+      if (authMethod === 'phone' && phone.trim().length < 10) {
+        setErrorMessage('Please enter a valid phone number (e.g. 0803 123 4567).');
+        return;
+      }
+      if (!password || password.length < 6) {
+        setErrorMessage('Password must be at least 6 characters.');
         return;
       }
 
-      if (authMethod === 'email') {
-        if (!email.trim() || !email.includes('@')) {
-          setErrorMessage('Please provide a valid email address.');
-          setIsLoading(false);
-          return;
-        }
-        if (!password || password.length < 6) {
-          setErrorMessage('Password must be at least 6 characters.');
-          setIsLoading(false);
-          return;
-        }
+      const res = isSignUp
+        ? await register({
+            fullName: fullName.trim(),
+            email: authMethod === 'email' ? email.trim() : undefined,
+            phoneNumber: authMethod === 'phone' ? phone.trim() : undefined,
+            password,
+          })
+        : await login(
+            authMethod === 'email' ? email.trim() : phone.trim(),
+            password
+          );
 
-        const res = await loginWithEmail(email, fullName.trim() || undefined);
-        if (res.success) {
-          handleClose();
-          onConfirm?.();
-        } else {
-          setErrorMessage(res.message);
-        }
+      if (res.success) {
+        await syncGuestCartAfterAuth(res.token);
+        handleClose();
+        onConfirm?.();
       } else {
-        if (!phone.trim() || phone.trim().length < 10) {
-          setErrorMessage('Please enter a valid phone number (e.g. 0803 123 4567).');
-          setIsLoading(false);
-          return;
-        }
-
-        const res = await loginWithPhone(phone, fullName.trim() || undefined);
-        if (res.success) {
-          handleClose();
-          onConfirm?.();
-        } else {
-          setErrorMessage(res.message);
-        }
+        setErrorMessage(res.message);
       }
     } finally {
       setIsLoading(false);
@@ -200,38 +214,34 @@ export function AuthModal({
             )}
 
             {authMethod === 'email' ? (
-              <>
-                <AppInput
-                  label="Email Address"
-                  placeholder="name@domain.com"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  leftIcon={<Ionicons name="mail-outline" size={18} color={theme.textSecondary} />}
-                />
-                <AppInput
-                  label="Password"
-                  placeholder="At least 6 characters"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  leftIcon={<Ionicons name="key-outline" size={18} color={theme.textSecondary} />}
-                />
-              </>
+              <AppInput
+                label="Email Address"
+                placeholder="chinedu@shoply.ng"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                leftIcon={<Ionicons name="mail-outline" size={18} color={theme.textSecondary} />}
+              />
             ) : (
-              <>
-                <AppInput
-                  label="Phone Number"
-                  placeholder="0801 234 5678"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  leftIcon={<Ionicons name="call-outline" size={18} color={theme.textSecondary} />}
-                  helperText="We'll send you an instant SMS verification code"
-                />
-              </>
+              <AppInput
+                label="Phone Number"
+                placeholder="+234 803 123 4567"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                leftIcon={<Ionicons name="call-outline" size={18} color={theme.textSecondary} />}
+              />
             )}
+
+            <AppInput
+              label="Password"
+              placeholder="At least 6 characters"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              leftIcon={<Ionicons name="key-outline" size={18} color={theme.textSecondary} />}
+            />
 
             {errorMessage && (
               <View style={styles.errorBox}>

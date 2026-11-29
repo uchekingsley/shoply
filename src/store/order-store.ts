@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { CartItem, DeliveryAddress, Order, OrderItem, PaymentMethod } from '@/types';
 import { zustandStorage } from '@/utils/storage';
 import { MOCK_ADDRESSES } from '@/data/mock-addresses';
+import { orderApi } from '@/services/api';
 
 const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   card: 'Paystack Card / USSD',
@@ -34,29 +35,6 @@ const INITIAL_MOCK_ORDERS: Order[] = [
     deliveryFee: 2500,
     total: 422500,
   },
-  {
-    id: 'SHP-88109',
-    createdAt: '2026-11-10T14:15:00.000Z',
-    status: 'Delivered',
-    timelineStep: 4,
-    paymentMethod: 'transfer',
-    paymentLabel: PAYMENT_LABELS.transfer,
-    deliveryAddress: MOCK_ADDRESSES[0],
-    items: [
-      {
-        productId: 'prod-3',
-        productName: 'Lagos Streetwear Oversized Tee',
-        variationName: 'Size L / Off-White',
-        quantity: 1,
-        unitPrice: 28500,
-        subtotal: 28500,
-      },
-    ],
-    subtotal: 28500,
-    discount: 0,
-    deliveryFee: 2500,
-    total: 31000,
-  },
 ];
 
 export interface PlaceOrderInput {
@@ -72,6 +50,9 @@ export interface PlaceOrderInput {
 
 interface OrderState {
   orders: Order[];
+  isLoading: boolean;
+  fetchOrders: (token: string) => Promise<void>;
+  prependOrder: (order: Order) => void;
   placeOrder: (input: PlaceOrderInput) => Order;
   getOrderById: (id: string) => Order | undefined;
 }
@@ -80,6 +61,23 @@ export const useOrderStore = create<OrderState>()(
   persist(
     (set, get) => ({
       orders: INITIAL_MOCK_ORDERS,
+      isLoading: false,
+
+      fetchOrders: async (token: string) => {
+        set({ isLoading: true });
+        try {
+          const res = await orderApi.list(token);
+          set({ orders: res.orders, isLoading: false });
+        } catch {
+          set({ isLoading: false });
+        }
+      },
+
+      prependOrder: (order: Order) => {
+        set((state) => ({
+          orders: [order, ...state.orders.filter((o) => o.id !== order.id)],
+        }));
+      },
 
       placeOrder: (input) => {
         const orderItems: OrderItem[] = input.items.map((item) => ({
@@ -126,4 +124,3 @@ export const useOrderStore = create<OrderState>()(
     }
   )
 );
-

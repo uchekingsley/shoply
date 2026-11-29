@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useRecentlyViewedStore } from '@/store/recently-viewed-store';
+import { useCatalogStore } from '@/store/catalog-store';
 import { AppButton, AuthModal, ProductCard } from '@/components/ui';
 import {
   ProductHeader,
@@ -36,13 +37,14 @@ export default function ProductDetailsScreen() {
   const theme = useTheme();
   const addToCart = useCartStore((state) => state.addToCart);
   const addRecentlyViewed = useRecentlyViewedStore((state) => state.addRecentlyViewed);
+  const products = useCatalogStore((state) => state.products);
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
 
   // Find product
   const product = useMemo(
-    () => MOCK_PRODUCTS.find((p) => p.id === id || p.slug === id) ?? MOCK_PRODUCTS[0],
-    [id]
+    () => products.find((p) => p.id === id || p.slug === id) ?? products[0],
+    [id, products]
   );
 
   const isWishlisted = product ? isInWishlist(product.id) : false;
@@ -71,9 +73,9 @@ export default function ProductDetailsScreen() {
   const relatedProducts = useMemo(
     () =>
       product
-        ? MOCK_PRODUCTS.filter((p) => p.categoryId === product.categoryId && p.id !== product.id)
+        ? products.filter((p) => p.categoryId === product.categoryId && p.id !== product.id)
         : [],
-    [product]
+    [product, products]
   );
 
   // Pricing & availability calculations

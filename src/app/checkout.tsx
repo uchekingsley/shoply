@@ -22,6 +22,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { useOrderStore } from '@/store/order-store';
+import { ApiError, orderApi } from '@/services/api';
 import { AppButton, AuthModal } from '@/components/ui';
 import { PaymentMethod } from '@/types';
 
@@ -62,16 +63,19 @@ export default function CheckoutScreen() {
   const clearCart = useCartStore((state) => state.clearCart);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const addresses = useAuthStore((state) => state.addresses);
   const placeOrder = useOrderStore((state) => state.placeOrder);
+  const prependOrder = useOrderStore((state) => state.prependOrder);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
   const [authModalVisible, setAuthModalVisible] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const activeAddress =
     selectedAddress ?? addresses.find((a) => a.isDefault) ?? addresses[0];
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (items.length === 0) {
       Alert.alert('Cart Empty', 'Add items to your cart before placing an order.');
       return;
@@ -85,6 +89,34 @@ export default function CheckoutScreen() {
     if (!activeAddress) {
       Alert.alert('Address Required', 'Please add a delivery address first.');
       router.push('/addresses');
+      return;
+    }
+
+    if (accessToken) {
+      setIsSubmitting(true);
+      try {
+        const res = await orderApi.create(accessToken, {
+          items: items.map((i) => ({
+            productId: i.productId,
+            variationId: i.variationId,
+            quantity: i.quantity,
+          })),
+          addressId: activeAddress.id,
+          paymentMethod,
+          promoCode: appliedPromo ?? undefined,
+        });
+        prependOrder(res.order);
+        clearCart();
+        router.replace(`/order/${res.order.id}`);
+      } catch (err) {
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to complete order. Please try again.';
+        Alert.alert('Checkout Failed', msg);
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -286,6 +318,7 @@ export default function CheckoutScreen() {
           title={`Place Order • ${formatNaira(summary.total)}`}
           variant="primary"
           size="standard"
+          loading={isSubmitting}
           onPress={handlePlaceOrder}
         />
       </View>

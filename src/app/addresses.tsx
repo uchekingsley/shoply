@@ -58,7 +58,7 @@ export default function AddressesScreen() {
     setFormError(null);
   };
 
-  const handleSaveAddress = () => {
+  const handleSaveAddress = async () => {
     setFormError(null);
     if (!fullName.trim()) {
       setFormError('Recipient full name is required.');
@@ -77,24 +77,32 @@ export default function AddressesScreen() {
       return;
     }
 
-    const created = addAddress({
-      fullName: fullName.trim(),
-      phoneNumber: phoneNumber.trim(),
-      state: selectedState,
-      cityOrLGA: cityOrLGA.trim(),
-      streetAddress: streetAddress.trim(),
-      landmark: landmark.trim() || undefined,
-      isDefault: true,
-    });
+    try {
+      const created = await addAddress({
+        fullName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        state: selectedState,
+        cityOrLGA: cityOrLGA.trim(),
+        streetAddress: streetAddress.trim(),
+        landmark: landmark.trim() || undefined,
+        isDefault: true,
+      });
 
-    setSelectedAddress(created);
-    resetForm();
-    setShowAddForm(false);
+      setSelectedAddress(created);
+      resetForm();
+      setShowAddForm(false);
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to save address.');
+    }
   };
 
-  const handleSetDefault = (addr: DeliveryAddress) => {
-    setDefaultAddress(addr.id);
-    setSelectedAddress({ ...addr, isDefault: true });
+  const handleSetDefault = async (addr: DeliveryAddress) => {
+    try {
+      await setDefaultAddress(addr.id);
+      setSelectedAddress({ ...addr, isDefault: true });
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not update default address.');
+    }
   };
 
   const handleDelete = (addr: DeliveryAddress) => {
@@ -110,11 +118,15 @@ export default function AddressesScreen() {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            deleteAddress(addr.id);
-            const remaining = useAuthStore.getState().addresses;
-            const nextDefault = remaining.find((a) => a.isDefault) ?? remaining[0];
-            if (nextDefault) setSelectedAddress(nextDefault);
+          onPress: async () => {
+            try {
+              await deleteAddress(addr.id);
+              const remaining = useAuthStore.getState().addresses;
+              const nextDefault = remaining.find((a) => a.isDefault) ?? remaining[0];
+              if (nextDefault) setSelectedAddress(nextDefault);
+            } catch (err: any) {
+              Alert.alert('Error', err?.message || 'Could not delete address.');
+            }
           },
         },
       ]

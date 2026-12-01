@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   FlatList,
-  SafeAreaView,
   ScrollView,
   Share,
   StatusBar,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Palette, Typography, Spacing, formatNaira } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -101,7 +101,7 @@ export default function ProductDetailsScreen() {
   const handleBuyNow = () => {
     const res = addToCart(product, selectedVariation ?? undefined, quantity);
     if (res.success) {
-      router.push('/explore');
+      router.push('/cart');
     } else {
       showToast(res.message);
     }

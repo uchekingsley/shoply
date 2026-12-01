@@ -1,18 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Palette, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
+import { computeCartSummary } from '@/utils/cart-calculations';
 import { AppButton, AuthModal } from '@/components/ui';
 import {
   CartEmptyState,
@@ -33,7 +34,11 @@ export default function CartScreen() {
   const applyPromoCode = useCartStore((state) => state.applyPromoCode);
   const removePromoCode = useCartStore((state) => state.removePromoCode);
   const appliedPromo = useCartStore((state) => state.appliedPromo);
-  const summary = useCartStore((state) => state.getSummary());
+  const discountPercent = useCartStore((state) => state.discountPercent);
+  const summary = useMemo(
+    () => computeCartSummary(items, discountPercent, selectedAddress, appliedPromo),
+    [items, discountPercent, selectedAddress, appliedPromo]
+  );
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const [authModalVisible, setAuthModalVisible] = useState(false);

@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AppButton } from '@/components/ui';
@@ -16,6 +17,7 @@ export function ProductPurchaseFooter({
   onBuyNow,
 }: ProductPurchaseFooterProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <View
@@ -24,6 +26,7 @@ export function ProductPurchaseFooter({
         {
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
+          paddingBottom: Math.max(insets.bottom, Spacing.md),
         },
       ]}
     >

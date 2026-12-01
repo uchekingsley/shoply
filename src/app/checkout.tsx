@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import {
   BorderRadius,
@@ -22,7 +24,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { useOrderStore } from '@/store/order-store';
-import { ApiError, orderApi } from '@/services/api';
+import { computeCartSummary } from '@/utils/cart-calculations';
+import { ApiError, orderApi, paymentApi } from '@/services/api';
 import { AppButton, AuthModal } from '@/components/ui';
 import { PaymentMethod } from '@/types';
 
@@ -59,7 +62,11 @@ export default function CheckoutScreen() {
   const items = useCartStore((state) => state.items);
   const selectedAddress = useCartStore((state) => state.selectedAddress);
   const appliedPromo = useCartStore((state) => state.appliedPromo);
-  const summary = useCartStore((state) => state.getSummary());
+  const discountPercent = useCartStore((state) => state.discountPercent);
+  const summary = useMemo(
+    () => computeCartSummary(items, discountPercent, selectedAddress, appliedPromo),
+    [items, discountPercent, selectedAddress, appliedPromo]
+  );
   const clearCart = useCartStore((state) => state.clearCart);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -105,9 +112,42 @@ export default function CheckoutScreen() {
           paymentMethod,
           promoCode: appliedPromo ?? undefined,
         });
+
+        if (paymentMethod === 'cod') {
+          prependOrder(res.order);
+          clearCart();
+          router.replace(`/order/${res.order.id}`);
+          return;
+        }
+
+        // Card / Bank Transfer -> Initialize Paystack & open secure checkout sheet
+        const redirectUrl = Linking.createURL(`/order/${res.order.id}`);
+        const initRes = await paymentApi.initialize(
+          accessToken,
+          res.order.id,
+          redirectUrl
+        );
+
+        await WebBrowser.openAuthSessionAsync(initRes.authorizationUrl, redirectUrl);
+
+        // Always verify server-to-server after browser closes
+        try {
+          const verifyRes = await paymentApi.verify(accessToken, initRes.reference);
+          if (verifyRes.verified) {
+            prependOrder(verifyRes.order);
+            clearCart();
+            router.replace(`/order/${res.order.id}`);
+            return;
+          }
+        } catch {
+          // Handled below as incomplete payment
+        }
+
         prependOrder(res.order);
-        clearCart();
-        router.replace(`/order/${res.order.id}`);
+        Alert.alert(
+          'Payment Incomplete',
+          'Your order was saved as pending, and your cart is still intact. You can retry payment or switch to Cash on Delivery.'
+        );
       } catch (err) {
         const msg =
           err instanceof ApiError

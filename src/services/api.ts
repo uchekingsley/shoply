@@ -180,3 +180,21 @@ export const orderApi = {
     }),
 };
 
+export const paymentApi = {
+  initialize: (token: string, orderId: string, callbackUrl?: string) =>
+    apiFetch<{ authorizationUrl: string; reference: string; orderId: string }>(
+      '/payments/initialize',
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ orderId, callbackUrl }),
+      }
+    ),
+
+  verify: (token: string, reference: string) =>
+    apiFetch<{ verified: boolean; order: Order }>(
+      `/payments/verify/${reference}`,
+      { token }
+    ),
+};
+

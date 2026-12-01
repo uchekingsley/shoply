@@ -47,14 +47,18 @@ export function AuthModal({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    password?: string;
+  }>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const resetForm = () => {
-    setFullName('');
-    setEmail('');
-    setPhone('');
     setPassword('');
+    setFieldErrors({});
     setErrorMessage(null);
   };
 
@@ -81,25 +85,32 @@ export function AuthModal({
 
   const handleSubmit = async () => {
     setErrorMessage(null);
+    const errors: typeof fieldErrors = {};
+
+    if (isSignUp && !fullName.trim()) {
+      errors.fullName = 'Full name is required.';
+    }
+    if (authMethod === 'email') {
+      const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+      if (!emailOk) errors.email = 'Enter a valid email (e.g. name@domain.com).';
+    } else {
+      const cleanPhone = phone.replace(/[\s-]/g, '');
+      const phoneOk = /^(\+?234|0)[789][01]\d{8}$/.test(cleanPhone);
+      if (!phoneOk) errors.phone = 'Enter a valid Nigerian number (e.g. 08031234567).';
+    }
+    if (!password || password.length < 6) {
+      errors.password = 'Password must be at least 6 characters.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
     setIsLoading(true);
 
     try {
-      if (isSignUp && !fullName.trim()) {
-        setErrorMessage('Please enter your full name.');
-        return;
-      }
-      if (authMethod === 'email' && (!email.trim() || !email.includes('@'))) {
-        setErrorMessage('Please provide a valid email address.');
-        return;
-      }
-      if (authMethod === 'phone' && phone.trim().length < 10) {
-        setErrorMessage('Please enter a valid phone number (e.g. 0803 123 4567).');
-        return;
-      }
-      if (!password || password.length < 6) {
-        setErrorMessage('Password must be at least 6 characters.');
-        return;
-      }
 
       const res = isSignUp
         ? await register({
@@ -134,7 +145,7 @@ export function AuthModal({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={[styles.dialog, { backgroundColor: theme.surface }]}>
           {/* Header */}
@@ -202,13 +213,18 @@ export function AuthModal({
             </Pressable>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.form}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.form}
+          >
             {isSignUp && (
               <AppInput
                 label="Full Name"
                 placeholder="e.g. Chinedu Okafor"
                 value={fullName}
                 onChangeText={setFullName}
+                error={fieldErrors.fullName}
                 leftIcon={<Ionicons name="person-outline" size={18} color={theme.textSecondary} />}
               />
             )}
@@ -219,6 +235,7 @@ export function AuthModal({
                 placeholder="chinedu@shoply.ng"
                 value={email}
                 onChangeText={setEmail}
+                error={fieldErrors.email}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 leftIcon={<Ionicons name="mail-outline" size={18} color={theme.textSecondary} />}
@@ -229,6 +246,7 @@ export function AuthModal({
                 placeholder="+234 803 123 4567"
                 value={phone}
                 onChangeText={setPhone}
+                error={fieldErrors.phone}
                 keyboardType="phone-pad"
                 leftIcon={<Ionicons name="call-outline" size={18} color={theme.textSecondary} />}
               />
@@ -239,6 +257,7 @@ export function AuthModal({
               placeholder="At least 6 characters"
               value={password}
               onChangeText={setPassword}
+              error={fieldErrors.password}
               secureTextEntry
               leftIcon={<Ionicons name="key-outline" size={18} color={theme.textSecondary} />}
             />

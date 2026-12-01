@@ -23,6 +23,7 @@ import {
 } from '@/components/home';
 import { ProductCard, AuthModal } from '@/components/ui';
 import { useCatalogStore } from '@/store/catalog-store';
+import { useAuthStore } from '@/store/auth-store';
 import { Category, Product } from '@/types';
 
 export default function HomeScreen() {
@@ -34,6 +35,15 @@ export default function HomeScreen() {
   const addRecentlyViewed = useRecentlyViewedStore((state) => state.addRecentlyViewed);
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  const handleWishlistPress = (product: Product) => {
+    if (!isAuthenticated) {
+      setAuthModalVisible(true);
+      return;
+    }
+    toggleWishlist(product);
+  };
 
   useEffect(() => {
     fetchCatalog();
@@ -115,7 +125,7 @@ export default function HomeScreen() {
           <FlashDealsSection
             products={flashDeals}
             onProductPress={handleOpenProduct}
-            onWishlistPress={() => setAuthModalVisible(true)}
+            onWishlistPress={handleWishlistPress}
           />
         )}
 
@@ -162,7 +172,7 @@ export default function HomeScreen() {
                 <ProductCard
                   product={product}
                   onPress={handleOpenProduct}
-                  onWishlistPress={() => setAuthModalVisible(true)}
+                  onWishlistPress={handleWishlistPress}
                 />
               </View>
             ))}

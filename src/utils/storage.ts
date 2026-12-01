@@ -2,11 +2,13 @@ import { Platform } from 'react-native';
 
 /**
  * Universal safe persistent storage wrapper
- * Primary engine: react-native-mmkv (synchronous, ultra fast native key-value storage)
- * Fallback: localStorage on Web, in-memory Map in tests or unlinked environments
+ * 1. react-native-mmkv (if natively linked in Dev Build / Production)
+ * 2. @react-native-async-storage/async-storage (works out-of-the-box in Expo Go)
+ * 3. localStorage on Web / in-memory Map fallback
  */
 
 let mmkvInstance: any = null;
+let asyncStorageModule: any = null;
 
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -14,17 +16,29 @@ try {
   if (MMKV) {
     mmkvInstance = new MMKV({ id: 'shoply-storage' });
   }
-} catch (e) {
-  // MMKV might be unavailable in pure Expo Go if prebuild is required or in SSR/web
+} catch {
+  // MMKV unavailable in Expo Go
+}
+
+if (!mmkvInstance) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    asyncStorageModule = require('@react-native-async-storage/async-storage').default;
+  } catch {
+    // AsyncStorage unavailable
+  }
 }
 
 const memoryStore = new Map<string, string>();
 
 export const AppStorage = {
-  getItem(key: string): string | null {
+  async getItem(key: string): Promise<string | null> {
     try {
       if (mmkvInstance) {
         return mmkvInstance.getString(key) ?? null;
+      }
+      if (asyncStorageModule) {
+        return await asyncStorageModule.getItem(key);
       }
       if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
         return window.localStorage.getItem(key);
@@ -36,10 +50,14 @@ export const AppStorage = {
     }
   },
 
-  setItem(key: string, value: string): void {
+  async setItem(key: string, value: string): Promise<void> {
     try {
       if (mmkvInstance) {
         mmkvInstance.set(key, value);
+        return;
+      }
+      if (asyncStorageModule) {
+        await asyncStorageModule.setItem(key, value);
         return;
       }
       if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -53,10 +71,14 @@ export const AppStorage = {
     }
   },
 
-  removeItem(key: string): void {
+  async removeItem(key: string): Promise<void> {
     try {
       if (mmkvInstance) {
         mmkvInstance.delete(key);
+        return;
+      }
+      if (asyncStorageModule) {
+        await asyncStorageModule.removeItem(key);
         return;
       }
       if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -69,36 +91,13 @@ export const AppStorage = {
       memoryStore.delete(key);
     }
   },
-
-  clearAll(): void {
-    try {
-      if (mmkvInstance) {
-        mmkvInstance.clearAll();
-        return;
-      }
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.clear();
-        return;
-      }
-      memoryStore.clear();
-    } catch (err) {
-      console.warn('[AppStorage] Failed to clear storage:', err);
-      memoryStore.clear();
-    }
-  },
 };
 
 /**
- * Zustand MMKV State Storage Adapter
+ * Zustand State Storage Adapter (supports both sync MMKV & async AsyncStorage)
  */
 export const zustandStorage = {
-  getItem: (name: string): string | null => {
-    return AppStorage.getItem(name);
-  },
-  setItem: (name: string, value: string): void => {
-    AppStorage.setItem(name, value);
-  },
-  removeItem: (name: string): void => {
-    AppStorage.removeItem(name);
-  },
+  getItem: (name: string): Promise<string | null> => AppStorage.getItem(name),
+  setItem: (name: string, value: string): Promise<void> => AppStorage.setItem(name, value),
+  removeItem: (name: string): Promise<void> => AppStorage.removeItem(name),
 };

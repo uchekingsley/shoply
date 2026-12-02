@@ -9,6 +9,7 @@ interface AuthState {
   user: User | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  hasSeenOnboarding: boolean;
   addresses: DeliveryAddress[];
   defaultAddressId: string | null;
 
@@ -28,6 +29,7 @@ interface AuthState {
   addAddress: (address: Omit<DeliveryAddress, 'id'>) => Promise<DeliveryAddress>;
   deleteAddress: (id: string) => Promise<void>;
   setDefaultAddress: (id: string) => Promise<void>;
+  completeOnboarding: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -36,8 +38,10 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       isAuthenticated: false,
+      hasSeenOnboarding: false,
       addresses: MOCK_ADDRESSES,
       defaultAddressId: MOCK_ADDRESSES[0]?.id ?? null,
+      completeOnboarding: () => set({ hasSeenOnboarding: true }),
 
       login: async (identifier, password) => {
         try {

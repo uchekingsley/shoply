@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -21,6 +21,7 @@ import { AppInput } from './app-input';
 
 export interface AuthModalProps {
   visible: boolean;
+  initialMode?: 'login' | 'signup';
   title?: string;
   description?: string;
   confirmLabel?: string;
@@ -31,6 +32,7 @@ export interface AuthModalProps {
 
 export function AuthModal({
   visible,
+  initialMode = 'login',
   title = 'Sign In to Shoply',
   description = 'Enjoy persistent cart across devices, save items to your wishlist, and track your orders.',
   onClose,
@@ -43,7 +45,13 @@ export function AuthModal({
   const cartItems = useCartStore((state) => state.items);
 
   const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
+
+  useEffect(() => {
+    if (visible) {
+      setIsSignUp(initialMode === 'signup');
+    }
+  }, [visible, initialMode]);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');

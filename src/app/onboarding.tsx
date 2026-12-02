@@ -1,11 +1,19 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { Palette, Spacing } from '@/constants/theme';
-import { AuthModal } from '@/components/ui';
 import { useAuthStore } from '@/store/auth-store';
 
 interface SlideConfig {
@@ -48,29 +56,36 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const scrollRef = useRef<ScrollView>(null);
   const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
 
   const [index, setIndex] = useState(0);
-  const [authVisible, setAuthVisible] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
 
-  const slide = SLIDES[index];
   const isLast = index === SLIDES.length - 1;
   const progressFraction = (index + 1) / SLIDES.length;
   const strokeDasharray = `${RING_CIRCUMFERENCE * progressFraction} ${RING_CIRCUMFERENCE}`;
+
+  const goToSlide = (targetIndex: number) => {
+    const clamped = Math.max(0, Math.min(SLIDES.length - 1, targetIndex));
+    setIndex(clamped);
+    scrollRef.current?.scrollTo({ x: clamped * width, animated: true });
+  };
+
+  const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const newIndex = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (newIndex !== index && newIndex >= 0 && newIndex < SLIDES.length) {
+      setIndex(newIndex);
+    }
+  };
 
   const finishAsGuest = () => {
     completeOnboarding();
     router.replace('/(tabs)');
   };
 
-  const openAuth = (mode: 'login' | 'signup') => {
-    setAuthMode(mode);
-    setAuthVisible(true);
-  };
-
-  const renderVector = () => {
-    if (index === 0) {
+  const renderVector = (slideIndex: number) => {
+    if (slideIndex === 0) {
       return (
         <Svg width={190} height={190} viewBox="0 0 210 210" fill="none">
           <Circle cx={105} cy={105} r={82} fill="#FFFFFF" stroke={Palette.brandNavy} strokeWidth={2.5} />
@@ -95,7 +110,7 @@ export default function OnboardingScreen() {
       );
     }
 
-    if (index === 1) {
+    if (slideIndex === 1) {
       return (
         <Svg width={190} height={190} viewBox="0 0 210 210" fill="none">
           <Circle cx={105} cy={105} r={82} fill="#FFFFFF" stroke={Palette.actionOrange} strokeWidth={2.5} />
@@ -135,26 +150,39 @@ export default function OnboardingScreen() {
       {index === 1 && <View style={styles.shapeBottomArch} />}
       {index === 2 && <View style={styles.shapeRight} />}
 
-      {/* Top Bar: Brand + Skip only */}
+      {/* Top Bar: Back button (when index > 0) + Brand + Skip */}
       <View style={styles.topBar}>
-        <View style={styles.brandRow}>
-          <Text style={styles.brand}>Shoply</Text>
-          <View
-            style={[
-              styles.brandDotBadge,
-              { backgroundColor: index === 0 ? Palette.brandNavy : Palette.actionOrange },
-            ]}
-          >
-            <Text
+        <View style={styles.leftTop}>
+          {index > 0 && (
+            <Pressable
+              onPress={() => goToSlide(index - 1)}
+              style={styles.backBtn}
+              hitSlop={10}
+              accessibilityLabel="Previous onboarding slide"
+            >
+              <Ionicons name="arrow-back" size={18} color={Palette.brandNavy} />
+            </Pressable>
+          )}
+          <View style={styles.brandRow}>
+            <Text style={styles.brand}>Shoply</Text>
+            <View
               style={[
-                styles.brandDotText,
-                { color: index === 0 ? Palette.white : Palette.brandNavy },
+                styles.brandDotBadge,
+                { backgroundColor: index === 0 ? Palette.brandNavy : Palette.actionOrange },
               ]}
             >
-              .
-            </Text>
+              <Text
+                style={[
+                  styles.brandDotText,
+                  { color: index === 0 ? Palette.white : Palette.brandNavy },
+                ]}
+              >
+                .
+              </Text>
+            </View>
           </View>
         </View>
+
         {!isLast ? (
           <Pressable onPress={finishAsGuest} hitSlop={10}>
             <Text style={styles.skipText}>Skip</Text>
@@ -164,49 +192,63 @@ export default function OnboardingScreen() {
         )}
       </View>
 
-      {/* Slide 2 puts text above vector; Slides 1 & 3 put vector above text */}
-      {index === 1 ? (
-        <>
-          <View style={styles.textBlock}>
-            <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
-            <Text style={styles.title}>{slide.title}</Text>
-            <Text style={styles.description}>{slide.description}</Text>
+      {/* Swipeable Horizontal Slides */}
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={handleMomentumEnd}
+        scrollEventThrottle={16}
+        style={styles.pager}
+      >
+        {SLIDES.map((slide, slideIdx) => (
+          <View key={slide.id} style={[styles.slidePage, { width }]}>
+            {slideIdx === 1 ? (
+              <>
+                <View style={styles.textBlock}>
+                  <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
+                  <Text style={styles.title}>{slide.title}</Text>
+                  <Text style={styles.description}>{slide.description}</Text>
+                </View>
+                <View style={styles.vectorStage}>
+                  <View style={[styles.floatBadge, { top: 6, left: 6 }]}>
+                    <View style={styles.floatDot} />
+                    <Text style={styles.floatBadgeText}>{slide.badgeText}</Text>
+                  </View>
+                  {renderVector(slideIdx)}
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.vectorStage}>
+                  <View
+                    style={[
+                      styles.floatBadge,
+                      slideIdx === 0 ? { top: 10, right: 4 } : { top: 4, left: 4 },
+                    ]}
+                  >
+                    <View style={styles.floatDot} />
+                    <Text style={styles.floatBadgeText}>{slide.badgeText}</Text>
+                  </View>
+                  {renderVector(slideIdx)}
+                </View>
+                <View style={styles.textBlock}>
+                  <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
+                  <Text style={styles.title}>{slide.title}</Text>
+                  <Text style={styles.description}>{slide.description}</Text>
+                </View>
+              </>
+            )}
           </View>
-          <View style={styles.vectorStage}>
-            <View style={[styles.floatBadge, { top: 6, left: 6 }]}>
-              <View style={styles.floatDot} />
-              <Text style={styles.floatBadgeText}>{slide.badgeText}</Text>
-            </View>
-            {renderVector()}
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={styles.vectorStage}>
-            <View
-              style={[
-                styles.floatBadge,
-                index === 0 ? { top: 10, right: 4 } : { top: 4, left: 4 },
-              ]}
-            >
-              <View style={styles.floatDot} />
-              <Text style={styles.floatBadgeText}>{slide.badgeText}</Text>
-            </View>
-            {renderVector()}
-          </View>
-          <View style={styles.textBlock}>
-            <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
-            <Text style={styles.title}>{slide.title}</Text>
-            <Text style={styles.description}>{slide.description}</Text>
-          </View>
-        </>
-      )}
+        ))}
+      </ScrollView>
 
       {/* Bottom Action: Proportional Progress Ring Arrow or Auth/Guest Gate */}
       <View style={styles.bottomAction}>
         {!isLast ? (
           <Pressable
-            onPress={() => setIndex((prev) => prev + 1)}
+            onPress={() => goToSlide(index + 1)}
             style={styles.ringBtn}
             accessibilityLabel="Next onboarding slide"
           >
@@ -237,10 +279,16 @@ export default function OnboardingScreen() {
           </Pressable>
         ) : (
           <View style={styles.authStack}>
-            <Pressable style={styles.btnPrimary} onPress={() => openAuth('signup')}>
+            <Pressable
+              style={styles.btnPrimary}
+              onPress={() => router.push('/auth?mode=signup')}
+            >
               <Text style={styles.btnPrimaryText}>Create Account</Text>
             </Pressable>
-            <Pressable style={styles.btnSecondary} onPress={() => openAuth('login')}>
+            <Pressable
+              style={styles.btnSecondary}
+              onPress={() => router.push('/auth?mode=login')}
+            >
               <Text style={styles.btnSecondaryText}>Sign In</Text>
             </Pressable>
             <Pressable onPress={finishAsGuest} style={styles.guestBtn} hitSlop={8}>
@@ -251,23 +299,6 @@ export default function OnboardingScreen() {
           </View>
         )}
       </View>
-
-      <AuthModal
-        visible={authVisible}
-        initialMode={authMode}
-        title={authMode === 'signup' ? 'Create Your Shoply Account' : 'Sign In to Shoply'}
-        description={
-          authMode === 'signup'
-            ? 'Sync your cart across devices, save wishlist items, and track deliveries.'
-            : 'Welcome back! Sign in to view your orders and saved addresses.'
-        }
-        onClose={() => setAuthVisible(false)}
-        onConfirm={() => {
-          setAuthVisible(false);
-          completeOnboarding();
-          router.replace('/(tabs)');
-        }}
-      />
     </SafeAreaView>
   );
 }
@@ -276,7 +307,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FCFCFA',
-    paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.lg,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -313,8 +343,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
     zIndex: 2,
+  },
+  leftTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  backBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   brandRow: {
     flexDirection: 'row',
@@ -341,12 +387,20 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#52525B',
   },
+  pager: {
+    flex: 1,
+    zIndex: 2,
+  },
+  slidePage: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    justifyContent: 'space-evenly',
+  },
   vectorStage: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
     height: 220,
-    zIndex: 2,
   },
   floatBadge: {
     position: 'absolute',
@@ -380,7 +434,6 @@ const styles = StyleSheet.create({
   textBlock: {
     alignItems: 'center',
     paddingHorizontal: Spacing.xs,
-    zIndex: 2,
   },
   eyebrow: {
     fontSize: 11,
@@ -405,6 +458,7 @@ const styles = StyleSheet.create({
   },
   bottomAction: {
     alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
     zIndex: 2,
   },
   ringBtn: {

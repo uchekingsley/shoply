@@ -34,6 +34,7 @@ export default function RootLayout() {
         <Stack.Screen name="support" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
         <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
         <Stack.Screen name="product/[id]/reviews" options={{ headerShown: false }} />
       </Stack>

@@ -206,7 +206,7 @@ export default function ProfileScreen() {
               title="Sign In / Register"
               variant="primary"
               size="compact"
-              onPress={() => setAuthModalVisible(true)}
+              onPress={() => router.push('/auth?mode=login')}
             />
           </View>
         )}

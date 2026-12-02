@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { useOrderStore } from '@/store/order-store';
+import { useCatalogStore } from '@/store/catalog-store';
 import { computeCartSummary } from '@/utils/cart-calculations';
 import { ApiError, orderApi, paymentApi } from '@/services/api';
 import { AppButton, AuthModal } from '@/components/ui';
@@ -116,6 +117,7 @@ export default function CheckoutScreen() {
         if (paymentMethod === 'cod') {
           prependOrder(res.order);
           clearCart();
+          useCatalogStore.getState().fetchCatalog();
           router.replace(`/order/${res.order.id}`);
           return;
         }

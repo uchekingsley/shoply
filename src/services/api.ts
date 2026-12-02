@@ -198,3 +198,32 @@ export const paymentApi = {
     ),
 };
 
+export const wishlistApi = {
+  list: (token: string) =>
+    apiFetch<{ products: Product[] }>('/wishlist', { token }),
+
+  add: (token: string, productId: string) =>
+    apiFetch<{ saved: boolean; productId: string }>(`/wishlist/${productId}`, {
+      method: 'POST',
+      token,
+    }),
+
+  remove: (token: string, productId: string) =>
+    apiFetch<{ removed: boolean; productId: string }>(`/wishlist/${productId}`, {
+      method: 'DELETE',
+      token,
+    }),
+};
+
+export const reviewApi = {
+  list: (productId: string) =>
+    apiFetch<{ reviews: any[] }>(`/products/${productId}/reviews`),
+
+  create: (token: string, productId: string, payload: { rating: number; comment: string }) =>
+    apiFetch<{ review: any }>(`/products/${productId}/reviews`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }),
+};
+

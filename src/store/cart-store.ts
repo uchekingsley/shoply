@@ -4,6 +4,8 @@ import { CartItem, CartSummary, DeliveryAddress, Product, ProductVariation } fro
 import { computeCartSummary, VALID_PROMO_CODES } from '@/utils/cart-calculations';
 import { MOCK_ADDRESSES } from '@/data/mock-data';
 import { zustandStorage } from '@/utils/storage';
+import { cartApi } from '@/services/api';
+import { useAuthStore } from '@/store/auth-store';
 
 interface CartState {
   items: CartItem[];
@@ -135,10 +137,18 @@ export const useCartStore = create<CartState>()(
         });
 
         set({ items: updated });
+        const token = useAuthStore.getState().accessToken;
+        if (token) {
+          cartApi.updateItem(token, itemId, newQuantity).catch(() => {});
+        }
       },
 
       removeFromCart: (itemId: string) => {
         set((state) => ({ items: state.items.filter((i) => i.id !== itemId) }));
+        const token = useAuthStore.getState().accessToken;
+        if (token) {
+          cartApi.removeItem(token, itemId).catch(() => {});
+        }
       },
 
       clearCart: () => {

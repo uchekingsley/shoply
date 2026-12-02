@@ -132,6 +132,9 @@ export interface Order {
   createdAt: string;
   status: OrderStatus;
   timelineStep: 1 | 2 | 3 | 4; // 1: Confirmed, 2: Packed, 3: Out for Delivery, 4: Delivered
+  estimatedDelivery?: string;
+  courierHub?: string;
+  riderInfo?: string | null;
   paymentMethod: PaymentMethod;
   paymentLabel: string;
   deliveryAddress: DeliveryAddress;

@@ -25,8 +25,8 @@ export function ProductPurchaseFooter({
         styles.footer,
         {
           backgroundColor: theme.surface,
-          borderColor: theme.border,
-          bottom: Math.max(insets.bottom, 12),
+          borderTopColor: theme.border,
+          paddingBottom: Math.max(insets.bottom, Spacing.md),
         },
       ]}
     >
@@ -57,18 +57,17 @@ export function ProductPurchaseFooter({
 const styles = StyleSheet.create({
   footer: {
     position: 'absolute',
-    bottom: 12,
-    left: 16,
-    right: 16,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-    borderRadius: 28,
-    borderWidth: 1,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderTopWidth: 1,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 10,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 8,
   },
   row: {
     flexDirection: 'row',

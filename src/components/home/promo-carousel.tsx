@@ -12,23 +12,22 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Palette, Spacing } from '@/constants/theme';
+import { Palette, Spacing, Typography } from '@/constants/theme';
 import { catalogApi } from '@/services/api';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH - Spacing.lg * 2;
-const BANNER_HEIGHT = 180;
 
-export interface BannerItem {
+export interface PromoBannerItem {
   id: string;
   tag: string;
   title: string;
-  subtitle?: string;
+  subtitle: string;
   imageUrl: string;
-  targetCategory?: string;
+  targetCategory: string;
 }
 
-const DEFAULT_BANNERS: BannerItem[] = [
+const FALLBACK_BANNERS: PromoBannerItem[] = [
   {
     id: 'banner-1',
     tag: 'Limited Offer',
@@ -40,7 +39,7 @@ const DEFAULT_BANNERS: BannerItem[] = [
   {
     id: 'banner-2',
     tag: 'Flash Deal',
-    title: 'Up to 25% Off Flagship Phones',
+    title: 'Up to 25% Off Smartphones & Tech',
     subtitle: 'Same-day dispatch in Lagos & Abuja',
     imageUrl: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=400&q=80',
     targetCategory: 'cat-phones',
@@ -48,9 +47,9 @@ const DEFAULT_BANNERS: BannerItem[] = [
   {
     id: 'banner-3',
     tag: 'New Arrivals',
-    title: 'Lagos Streetwear & Ankara Fits',
-    subtitle: 'Fresh drops tailored for comfort',
-    imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80',
+    title: 'Fresh Lagos Streetwear Drops',
+    subtitle: 'Heavyweight cotton & Ankara bombers',
+    imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&q=80',
     targetCategory: 'cat-fashion',
   },
 ];
@@ -60,10 +59,9 @@ export interface PromoCarouselProps {
 }
 
 export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
-  const [banners, setBanners] = useState<BannerItem[]>(DEFAULT_BANNERS);
+  const [banners, setBanners] = useState<PromoBannerItem[]>(FALLBACK_BANNERS);
   const [activeIndex, setActiveIndex] = useState(0);
-  const listRef = useRef<FlatList<BannerItem>>(null);
-  const isUserDragging = useRef(false);
+  const listRef = useRef<FlatList<PromoBannerItem>>(null);
 
   useEffect(() => {
     catalogApi
@@ -78,7 +76,6 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
   useEffect(() => {
     if (banners.length <= 1) return;
     const timer = setInterval(() => {
-      if (isUserDragging.current) return;
       setActiveIndex((prev) => {
         const next = (prev + 1) % banners.length;
         listRef.current?.scrollToIndex({ index: next, animated: true });
@@ -90,8 +87,9 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
 
   const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const idx = Math.round(e.nativeEvent.contentOffset.x / CARD_WIDTH);
-    setActiveIndex(Math.max(0, Math.min(idx, banners.length - 1)));
-    isUserDragging.current = false;
+    if (idx >= 0 && idx < banners.length) {
+      setActiveIndex(idx);
+    }
   };
 
   return (
@@ -105,19 +103,11 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
         showsHorizontalScrollIndicator={false}
         snapToInterval={CARD_WIDTH}
         decelerationRate="fast"
-        onScrollBeginDrag={() => {
-          isUserDragging.current = true;
-        }}
         onMomentumScrollEnd={handleScrollEnd}
-        getItemLayout={(_, index) => ({
-          length: CARD_WIDTH,
-          offset: CARD_WIDTH * index,
-          index,
-        })}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => onBannerPress?.(item.id, item.targetCategory)}
-            style={styles.slideContainer}
+            style={styles.bannerContainer}
           >
             <Svg
               width="100%"
@@ -132,7 +122,7 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
               />
             </Svg>
 
-            <View style={styles.contentRow}>
+            <View style={styles.bannerContent}>
               <View style={styles.textCol}>
                 <View style={styles.tagPill}>
                   <Text style={styles.tagText}>{item.tag}</Text>
@@ -140,9 +130,9 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
                 <Text numberOfLines={2} style={styles.title}>
                   {item.title}
                 </Text>
-                <View style={styles.shopNowBtn}>
-                  <Text style={styles.shopNowText}>Shop Now</Text>
-                  <View style={styles.arrowCircle}>
+                <View style={styles.ctaPill}>
+                  <Text style={styles.ctaText}>Shop Now</Text>
+                  <View style={styles.ctaArrowCircle}>
                     <Ionicons name="arrow-up-outline" size={11} color="#141414" style={{ transform: [{ rotate: '45deg' }] }} />
                   </View>
                 </View>
@@ -153,7 +143,6 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
                   source={{ uri: item.imageUrl }}
                   style={styles.productImage}
                   contentFit="cover"
-                  transition={200}
                 />
               </View>
             </View>
@@ -161,14 +150,14 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
         )}
       />
 
-      {/* Slide dots tucked into the bottom SVG notch */}
-      <View style={styles.dotsContainer} pointerEvents="none">
-        {banners.map((b, idx) => (
+      {/* Dots tucked into the bottom SVG notch */}
+      <View style={styles.dotsRow} pointerEvents="none">
+        {banners.map((b, i) => (
           <View
             key={b.id}
             style={[
               styles.dot,
-              idx === activeIndex ? styles.dotActive : styles.dotInactive,
+              i === activeIndex ? styles.dotActive : styles.dotInactive,
             ]}
           />
         ))}
@@ -180,65 +169,65 @@ export function PromoCarousel({ onBannerPress }: PromoCarouselProps) {
 const styles = StyleSheet.create({
   wrapper: {
     marginHorizontal: Spacing.lg,
-    height: BANNER_HEIGHT,
+    height: 180,
     position: 'relative',
   },
-  slideContainer: {
+  bannerContainer: {
     width: CARD_WIDTH,
-    height: BANNER_HEIGHT,
+    height: 180,
     position: 'relative',
   },
-  contentRow: {
+  bannerContent: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: 18,
   },
   textCol: {
     width: '62%',
     gap: 8,
-    alignItems: 'flex-start',
   },
   tagPill: {
+    alignSelf: 'flex-start',
     backgroundColor: '#141414',
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.full,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   tagText: {
-    color: Palette.white,
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
   },
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     color: '#142500',
     lineHeight: 22,
   },
-  shopNowBtn: {
-    marginTop: 2,
-    backgroundColor: '#141414',
-    paddingLeft: 14,
-    paddingRight: 5,
-    paddingVertical: 5,
-    borderRadius: BorderRadius.full,
+  ctaPill: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#141414',
+    paddingLeft: 12,
+    paddingRight: 5,
+    paddingVertical: 5,
+    borderRadius: 999,
     gap: 8,
   },
-  shopNowText: {
-    color: Palette.white,
+  ctaText: {
+    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
   },
-  arrowCircle: {
+  ctaArrowCircle: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: Palette.white,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -248,14 +237,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   productImage: {
-    width: 96,
-    height: 96,
-    borderRadius: 18,
+    width: 92,
+    height: 92,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.65)',
     transform: [{ rotate: '6deg' }],
   },
-  dotsContainer: {
+  dotsRow: {
     position: 'absolute',
     bottom: 6,
     left: 0,

@@ -103,16 +103,25 @@ export default function ProfileScreen() {
           },
         },
         {
+          id: 'settings',
+          label: 'Account Settings',
+          icon: 'settings-outline' as const,
+          badge: 'Profile',
+          action: () => router.push('/settings'),
+        },
+        {
+          id: 'notifications',
+          label: 'Notifications',
+          icon: 'notifications-outline' as const,
+          badge: 'Updates',
+          action: () => router.push('/notifications'),
+        },
+        {
           id: 'support',
           label: 'Customer Support',
           icon: 'chatbubbles-outline' as const,
           badge: '24/7 Care',
-          action: () => {
-            Alert.alert(
-              'Customer Support',
-              'For order queries or delivery assistance, reach our Lagos support team at support@shoply.ng'
-            );
-          },
+          action: () => router.push('/support'),
         },
       ],
     },

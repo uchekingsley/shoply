@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Palette, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { cartApi } from '@/services/api';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { computeCartSummary } from '@/utils/cart-calculations';
@@ -100,7 +101,10 @@ export default function CartScreen() {
           {/* 2. Promo Code Input */}
           <CartPromoCode
             appliedPromo={appliedPromo}
-            onApplyPromo={applyPromoCode}
+            onApplyPromo={(code) => {
+              cartApi.validatePromo(code, summary.subtotal).catch(() => {});
+              return applyPromoCode(code);
+            }}
             onRemovePromo={removePromoCode}
           />
 

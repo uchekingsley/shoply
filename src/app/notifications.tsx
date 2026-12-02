@@ -1,0 +1,136 @@
+import React, { useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+const INITIAL_NOTIFS = [
+  {
+    id: 'n1',
+    title: 'Order SHP-90421 Out for Delivery',
+    desc: 'Rider Tunde A. is en route to Ikeja, Lagos.',
+    time: '12m ago',
+    unread: true,
+    icon: 'bicycle-outline' as const,
+  },
+  {
+    id: 'n2',
+    title: 'Flash Deal: 18% Off Oraimo PowerBox',
+    desc: 'Limited stock available. Grab yours before it sells out!',
+    time: '2h ago',
+    unread: true,
+    icon: 'flash-outline' as const,
+  },
+  {
+    id: 'n3',
+    title: 'Payment Confirmed',
+    desc: 'Your Paystack transfer of ₦422,500 succeeded.',
+    time: 'Yesterday',
+    unread: false,
+    icon: 'checkmark-circle-outline' as const,
+  },
+];
+
+export default function NotificationsScreen() {
+  const router = useRouter();
+  const theme = useTheme();
+  const [notifs, setNotifs] = useState(INITIAL_NOTIFS);
+
+  const markAllRead = () => {
+    setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
+
+  return (
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <StatusBar
+        barStyle={theme.background === Palette.white ? 'dark-content' : 'light-content'}
+        backgroundColor={theme.background}
+      />
+
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
+        </Pressable>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Notifications</Text>
+        <Pressable onPress={markAllRead}>
+          <Text style={styles.readAllText}>Read all</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {notifs.map((n) => (
+          <View
+            key={n.id}
+            style={[
+              styles.card,
+              {
+                backgroundColor: n.unread ? theme.warningBg : theme.surface,
+                borderColor: n.unread ? Palette.actionOrange : theme.border,
+              },
+            ]}
+          >
+            <View style={styles.iconCircle}>
+              <Ionicons name={n.icon} size={20} color={Palette.white} />
+            </View>
+            <View style={styles.textCol}>
+              <View style={styles.topRow}>
+                <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+                  {n.title}
+                </Text>
+                <Text style={[styles.time, { color: theme.textSecondary }]}>{n.time}</Text>
+              </View>
+              <Text style={[styles.desc, { color: theme.textSecondary }]}>{n.desc}</Text>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
+  header: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    borderBottomWidth: 1,
+  },
+  backBtn: { width: 48 },
+  headerTitle: { ...Typography.sectionHeading },
+  readAllText: { ...Typography.supporting, color: Palette.actionOrange, fontWeight: '700' },
+  content: { padding: Spacing.lg, gap: Spacing.md },
+  card: {
+    flexDirection: 'row',
+    padding: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    gap: Spacing.md,
+    alignItems: 'flex-start',
+  },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.brandNavy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textCol: { flex: 1, gap: 4 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  title: { ...Typography.bodySmall, fontWeight: '700', flex: 1 },
+  time: { ...Typography.supporting },
+  desc: { ...Typography.supporting },
+});
+

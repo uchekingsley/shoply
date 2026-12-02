@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StatusBar,
@@ -19,6 +20,8 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useOrderStore } from '@/store/order-store';
+import { useAuthStore } from '@/store/auth-store';
+import { orderApi } from '@/services/api';
 import { AppButton, StatusBadge } from '@/components/ui';
 
 const TIMELINE_STEPS = [
@@ -71,6 +74,35 @@ export default function OrderDetailScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Obsidian Hero Status Card */}
+        <View
+          style={{
+            backgroundColor: '#141414',
+            borderRadius: BorderRadius.xl,
+            padding: Spacing.lg,
+            gap: Spacing.sm,
+          }}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: '#A3A3A3', fontSize: 12, fontWeight: '600' }}>{order.id}</Text>
+            <StatusBadge
+              label={order.status}
+              variant={order.status === 'Delivered' ? 'success' : 'warning'}
+              size="sm"
+            />
+          </View>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>
+            {order.estimatedDelivery || 'Arriving Today, 2:00 – 5:00 PM'}
+          </Text>
+          <Text style={{ color: '#A3A3A3', fontSize: 12 }}>
+            {order.courierHub || 'Shoply Express • Ikeja Dispatch Hub'}
+            {order.riderInfo ? ` • ${order.riderInfo}` : ''}
+          </Text>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden', marginTop: 4 }}>
+            <View style={{ height: '100%', width: `${(order.timelineStep / 4) * 100}%`, backgroundColor: Palette.actionOrange, borderRadius: 3 }} />
+          </View>
+        </View>
+
         {/* Status Banner */}
         <View
           style={[
@@ -244,6 +276,42 @@ export default function OrderDetailScreen() {
             <Text style={styles.totalAmount}>{formatNaira(order.total)}</Text>
           </View>
         </View>
+
+        {order.status === 'Processing' && (
+          <AppButton
+            title="Cancel Order"
+            variant="secondary"
+            onPress={() => {
+              const accessToken = useAuthStore.getState().accessToken;
+              if (!accessToken) {
+                Alert.alert('Sign In Required', 'Please sign in to cancel this order.');
+                return;
+              }
+              Alert.alert(
+                'Cancel Order',
+                'Are you sure you want to cancel this order?',
+                [
+                  { text: 'Keep Order', style: 'cancel' },
+                  {
+                    text: 'Cancel Order',
+                    style: 'destructive',
+                    onPress: async () => {
+                      try {
+                        const res = await orderApi.cancel(accessToken, order.id);
+                        useOrderStore.getState().prependOrder(res.order);
+                        Alert.alert('Order Cancelled', 'Your order has been cancelled.');
+                      } catch (err) {
+                        const msg =
+                          err instanceof Error ? err.message : 'Unable to cancel order.';
+                        Alert.alert('Error', msg);
+                      }
+                    },
+                  },
+                ]
+              );
+            }}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );

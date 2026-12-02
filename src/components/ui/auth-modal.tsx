@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Palette, Typography, Spacing, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/auth-store';
@@ -36,6 +37,7 @@ export function AuthModal({
   onConfirm,
 }: AuthModalProps) {
   const theme = useTheme();
+  const router = useRouter();
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
   const cartItems = useCartStore((state) => state.items);
@@ -261,6 +263,20 @@ export function AuthModal({
               secureTextEntry
               leftIcon={<Ionicons name="key-outline" size={18} color={theme.textSecondary} />}
             />
+
+            {!isSignUp && (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  router.push('/forgot-password');
+                }}
+                style={{ alignSelf: 'flex-end', marginTop: -4, marginBottom: 4 }}
+              >
+                <Text style={{ color: Palette.actionOrange, fontSize: 13, fontWeight: '600' }}>
+                  Forgot Password?
+                </Text>
+              </Pressable>
+            )}
 
             {errorMessage && (
               <View style={styles.errorBox}>

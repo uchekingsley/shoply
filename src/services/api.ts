@@ -96,6 +96,40 @@ export const authApi = {
 
   me: (token: string) =>
     apiFetch<{ user: User }>('/auth/me', { token }),
+
+  updateMe: (
+    token: string,
+    payload: {
+      firstName?: string;
+      lastName?: string;
+      fullName?: string;
+      email?: string;
+      phoneNumber?: string;
+    }
+  ) =>
+    apiFetch<{ user: User }>('/auth/me', {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(payload),
+    }),
+
+  forgotPassword: (identifier: string) =>
+    apiFetch<{ message: string; demoCode?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier }),
+    }),
+
+  verifyResetCode: (identifier: string, code: string) =>
+    apiFetch<{ valid: boolean }>('/auth/verify-reset-code', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, code }),
+    }),
+
+  resetPassword: (identifier: string, code: string, newPassword: string) =>
+    apiFetch<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, code, newPassword }),
+    }),
 };
 
 export const catalogApi = {
@@ -131,6 +165,9 @@ export const catalogApi = {
         targetCategory: string;
       }[];
     }>('/banners'),
+
+  getSimilarProducts: (id: string) =>
+    apiFetch<{ products: Product[] }>(`/products/${id}/similar`),
 };
 
 export const addressApi = {
@@ -167,6 +204,28 @@ export const cartApi = {
       token,
       body: JSON.stringify({ items }),
     }),
+
+  updateItem: (token: string, itemId: string, quantity: number) =>
+    apiFetch<{ item: any }>(`/cart/${itemId}`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ quantity }),
+    }),
+
+  removeItem: (token: string, itemId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(`/cart/${itemId}`, {
+      method: 'DELETE',
+      token,
+    }),
+
+  validatePromo: (code: string, subtotal: number) =>
+    apiFetch<{ valid: boolean; code: string; discountAmount: number; message: string }>(
+      '/cart/validate-promo',
+      {
+        method: 'POST',
+        body: JSON.stringify({ code, subtotal }),
+      }
+    ),
 };
 
 export const orderApi = {
@@ -189,6 +248,12 @@ export const orderApi = {
       method: 'POST',
       token,
       body: JSON.stringify(payload),
+    }),
+
+  cancel: (token: string, id: string) =>
+    apiFetch<{ order: Order }>(`/orders/${id}/cancel`, {
+      method: 'PATCH',
+      token,
     }),
 };
 

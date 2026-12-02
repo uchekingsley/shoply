@@ -119,6 +119,18 @@ export const catalogApi = {
 
   getProduct: (id: string) =>
     apiFetch<{ product: Product }>(`/products/${id}`),
+
+  getBanners: () =>
+    apiFetch<{
+      banners: {
+        id: string;
+        tag: string;
+        title: string;
+        subtitle: string;
+        imageUrl: string;
+        targetCategory: string;
+      }[];
+    }>('/banners'),
 };
 
 export const addressApi = {

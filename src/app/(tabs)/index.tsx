@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   FlatList,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -8,14 +9,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Palette, Spacing } from '@/constants/theme';
+import { BorderRadius, Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useRecentlyViewedStore } from '@/store/recently-viewed-store';
 import { useWishlistStore } from '@/store/wishlist-store';
+import { useCartStore } from '@/store/cart-store';
 import {
-  LocationSelector,
-  SearchBarHeader,
   PromoCarousel,
   CategoryGrid,
   SectionHeader,
@@ -36,6 +37,7 @@ export default function HomeScreen() {
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const totalUnits = useCartStore((state) => state.getTotalUnits());
 
   const handleWishlistPress = (product: Product) => {
     if (!isAuthenticated) {
@@ -82,19 +84,40 @@ export default function HomeScreen() {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingBottom: 100 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Delivery Location Selector */}
-        <LocationSelector />
+        {/* 1. Clean Minimalist AppBar (Circular Menu + Circular Bag) */}
+        <View style={styles.topAppBar}>
+          <Pressable
+            onPress={() => router.push('/search')}
+            style={[
+              styles.circleIconBtn,
+              { backgroundColor: theme.backgroundSecondary, borderColor: theme.border },
+            ]}
+            accessibilityLabel="Browse Categories"
+          >
+            <Ionicons name="menu-outline" size={20} color={theme.text} />
+          </Pressable>
 
-        {/* 2. Search Bar Header */}
-        <SearchBarHeader
-          onSearchPress={() => router.push('/search')}
-          onCartPress={() => router.push('/cart')}
-        />
+          <Pressable
+            onPress={() => router.push('/cart')}
+            style={[
+              styles.circleIconBtn,
+              { backgroundColor: theme.backgroundSecondary, borderColor: theme.border },
+            ]}
+            accessibilityLabel="Shopping Cart"
+          >
+            <Ionicons name="bag-outline" size={20} color={theme.text} />
+            {totalUnits > 0 && (
+              <View style={styles.bagBadge}>
+                <Text style={styles.bagBadgeText}>{totalUnits}</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
 
-        {/* 3. Promotional Carousel */}
+        {/* 2. Curved SVG Promotional Carousel */}
         <PromoCarousel
           onBannerPress={(_, catId) => {
             const found = products.find((p) => p.categoryId === catId);
@@ -227,6 +250,40 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  topAppBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.md,
+  },
+  circleIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  bagBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Palette.actionOrange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  bagBadgeText: {
+    color: '#141414',
+    fontSize: 10,
+    fontWeight: '800',
   },
   scrollContent: {
     paddingBottom: Spacing.xxxl,

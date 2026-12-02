@@ -7,25 +7,25 @@ import { Platform } from 'react-native';
  */
 
 export const Palette = {
-  // Brand & Core (Charcoal & Electric Mint)
-  brandNavy: '#18181B',
-  actionOrange: '#10B981',
+  // Brand & Core (Obsidian & Fresh Lime)
+  brandNavy: '#141414',
+  actionOrange: '#94C83D',
   white: '#FFFFFF',
-  lightGrey: '#F4F4F5',
+  lightGrey: '#F4F4F4',
 
   // Light Theme Neutrals
-  primaryTextLight: '#18181B',
-  secondaryTextLight: '#71717A',
-  borderGreyLight: '#E4E4E7',
+  primaryTextLight: '#141414',
+  secondaryTextLight: '#737373',
+  borderGreyLight: '#E5E5E5',
 
   // Dark Theme Neutrals & Accents
-  darkBackground: '#09090B',
-  darkSurface: '#18181B',
-  elevatedSurfaceDark: '#27272A',
+  darkBackground: '#0C0D0B',
+  darkSurface: '#171916',
+  elevatedSurfaceDark: '#232621',
   primaryTextDark: '#FAFAFA',
-  secondaryTextDark: '#A1A1AA',
-  lightBrandAccent: '#34D399',
-  borderDark: '#27272A',
+  secondaryTextDark: '#A3A3A3',
+  lightBrandAccent: '#AEE05A',
+  borderDark: '#2A2E27',
 
   // Status & Feedback
   successGreen: '#168653',
@@ -38,11 +38,11 @@ export const Palette = {
   errorRedBgLight: '#FDECEC',
   errorRedBgDark: '#3B1717',
 
-  orangeBgLight: '#ECFDF5',
-  orangeBgDark: '#064E3B',
+  orangeBgLight: '#E8F3D6',
+  orangeBgDark: '#1F2E10',
 
-  navyBgLight: '#F4F4F5',
-  navyBgDark: '#27272A',
+  navyBgLight: '#F4F4F4',
+  navyBgDark: '#232621',
 } as const;
 
 export const Colors = {
@@ -60,7 +60,7 @@ export const Colors = {
     brand: Palette.brandNavy,
     brandAccent: Palette.brandNavy,
     primary: Palette.actionOrange,
-    primaryPressed: '#059669',
+    primaryPressed: '#7CB32E',
 
     // Text & Content
     text: Palette.primaryTextLight,
@@ -100,7 +100,7 @@ export const Colors = {
     brand: Palette.lightBrandAccent,
     brandAccent: Palette.brandNavy,
     primary: Palette.actionOrange,
-    primaryPressed: '#059669',
+    primaryPressed: '#7CB32E',
 
     // Text & Content
     text: Palette.primaryTextDark,

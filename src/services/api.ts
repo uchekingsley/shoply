@@ -34,7 +34,7 @@ async function apiFetch<T>(
   path: string,
   options: RequestInit & { token?: string | null; timeoutMs?: number } = {}
 ): Promise<T> {
-  const { token, timeoutMs = 8000, headers, ...rest } = options;
+  const { token, timeoutMs = 25000, headers, ...rest } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 

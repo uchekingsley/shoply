@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   title: {
     ...Typography.sectionHeading,
     fontSize: 22,
+    textAlign: 'center',
     marginBottom: Spacing.xs,
   },
   subtitle: {

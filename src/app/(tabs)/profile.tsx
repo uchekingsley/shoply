@@ -174,17 +174,27 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            <AppButton
-              title="Sign Out"
-              variant="destructive"
-              size="compact"
-              onPress={() => {
-                Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Sign Out', style: 'destructive', onPress: logout },
-                ]);
-              }}
-            />
+            <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+              <AppButton
+                title="Edit Profile"
+                variant="secondary"
+                size="compact"
+                style={{ flex: 1 }}
+                onPress={() => router.push('/settings')}
+              />
+              <AppButton
+                title="Sign Out"
+                variant="destructive"
+                size="compact"
+                style={{ flex: 1 }}
+                onPress={() => {
+                  Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Sign Out', style: 'destructive', onPress: logout },
+                  ]);
+                }}
+              />
+            </View>
           </View>
         ) : (
           <View

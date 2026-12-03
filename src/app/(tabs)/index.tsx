@@ -39,6 +39,7 @@ export default function HomeScreen() {
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
   const totalCartUnits = useCartStore((state) => state.getTotalUnits());
 
   const handleWishlistPress = (product: Product) => {
@@ -101,19 +102,31 @@ export default function HomeScreen() {
           }}
         >
           <Pressable
-            onPress={() => router.push('/profile')}
+            onPress={() => router.push(isAuthenticated ? '/settings' : '/profile')}
+            accessibilityLabel="Profile and avatar"
             style={{
               width: 42,
               height: 42,
               borderRadius: 21,
-              backgroundColor: theme.backgroundSecondary,
-              borderWidth: 1,
-              borderColor: theme.border,
+              backgroundColor: isAuthenticated ? Palette.brandNavy : theme.backgroundSecondary,
+              borderWidth: 1.5,
+              borderColor: isAuthenticated ? Palette.actionOrange : theme.border,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="menu-outline" size={22} color={theme.text} />
+            {isAuthenticated && user?.fullName ? (
+              <Text style={{ color: Palette.actionOrange, fontSize: 14, fontWeight: '800' }}>
+                {user.fullName
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .toUpperCase()
+                  .slice(0, 2)}
+              </Text>
+            ) : (
+              <Ionicons name="person-outline" size={20} color={theme.text} />
+            )}
           </Pressable>
 
           <Pressable

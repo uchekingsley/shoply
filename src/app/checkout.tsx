@@ -130,7 +130,10 @@ export default function CheckoutScreen() {
           redirectUrl
         );
 
-        await WebBrowser.openAuthSessionAsync(initRes.authorizationUrl, redirectUrl);
+        const browserResult = await WebBrowser.openAuthSessionAsync(
+          initRes.authorizationUrl,
+          redirectUrl
+        );
 
         // Always verify server-to-server after browser closes
         try {
@@ -138,18 +141,46 @@ export default function CheckoutScreen() {
           if (verifyRes.verified) {
             prependOrder(verifyRes.order);
             clearCart();
+            useCatalogStore.getState().fetchCatalog();
             router.replace(`/order/${res.order.id}`);
             return;
           }
         } catch {
-          // Handled below as incomplete payment
+          // Handled below based on cancel vs pending transfer
         }
 
         prependOrder(res.order);
-        Alert.alert(
-          'Payment Incomplete',
-          'Your order was saved as pending, and your cart is still intact. You can retry payment or switch to Cash on Delivery.'
-        );
+        const wasCancelled =
+          browserResult.type === 'cancel' || browserResult.type === 'dismiss';
+
+        if (paymentMethod === 'transfer') {
+          Alert.alert(
+            'Payment Pending Confirmation',
+            'Your order is saved as pending. If you completed the bank transfer, Paystack will confirm it automatically and update your order.',
+            [
+              { text: 'Stay Here', style: 'cancel' },
+              {
+                text: 'View Pending Order',
+                onPress: () => {
+                  clearCart();
+                  router.replace(`/order/${res.order.id}`);
+                },
+              },
+            ]
+          );
+        } else {
+          Alert.alert(
+            wasCancelled ? 'Payment Cancelled' : 'Payment Incomplete',
+            'No charge was made. Your order was saved as pending and your cart is still intact.',
+            [
+              { text: 'Try Again', style: 'cancel' },
+              {
+                text: 'View Pending Order',
+                onPress: () => router.replace(`/order/${res.order.id}`),
+              },
+            ]
+          );
+        }
       } catch (err) {
         const msg =
           err instanceof ApiError

@@ -39,11 +39,7 @@ export default function ForgotPasswordScreen() {
     setLoading(true);
     try {
       const res = await authApi.forgotPassword(identifier.trim());
-      if (res.demoCode) {
-        Alert.alert('Reset Code Sent', `Your 6-digit demo code is: ${res.demoCode}`);
-      } else {
-        Alert.alert('Reset Code Sent', res.message);
-      }
+      Alert.alert('Reset Code Sent', res.message);
       setStep('verify');
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : 'Unable to send reset code.');

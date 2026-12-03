@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DeliveryAddress, User } from '@/types';
-import { zustandStorage } from '@/utils/storage';
+import { secureZustandStorage } from '@/utils/secure-storage';
 import { MOCK_ADDRESSES } from '@/data/mock-addresses';
 import { addressApi, ApiError, authApi } from '@/services/api';
 
@@ -175,7 +175,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'shoply_auth_store',
-      storage: createJSONStorage(() => zustandStorage),
+      storage: createJSONStorage(() => secureZustandStorage),
     }
   )
 );

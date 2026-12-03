@@ -51,6 +51,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   button: {
-    minWidth: 180,
+    minWidth: 200,
+    alignSelf: 'center',
   },
 });

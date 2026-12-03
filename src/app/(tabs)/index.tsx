@@ -117,7 +117,8 @@ export default function HomeScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => router.push('/cart')}
+            onPress={() => router.push('/notifications')}
+            accessibilityLabel="Notifications"
             style={{
               width: 42,
               height: 42,
@@ -129,27 +130,20 @@ export default function HomeScreen() {
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="bag-outline" size={20} color={theme.text} />
-            {totalCartUnits > 0 && (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: -2,
-                  right: -2,
-                  minWidth: 18,
-                  height: 18,
-                  borderRadius: 9,
-                  backgroundColor: Palette.actionOrange,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 4,
-                }}
-              >
-                <Text style={{ color: '#141414', fontSize: 10, fontWeight: '800' }}>
-                  {totalCartUnits}
-                </Text>
-              </View>
-            )}
+            <Ionicons name="notifications-outline" size={20} color={theme.text} />
+            <View
+              style={{
+                position: 'absolute',
+                top: 8,
+                right: 9,
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: Palette.actionOrange,
+                borderWidth: 1.5,
+                borderColor: theme.backgroundSecondary,
+              }}
+            />
           </Pressable>
         </View>
 

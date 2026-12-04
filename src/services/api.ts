@@ -304,3 +304,31 @@ export const reviewApi = {
     }),
 };
 
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  category: 'order' | 'promo' | 'system';
+  isRead: boolean;
+  createdAt: string;
+}
+
+export const notificationApi = {
+  list: (token: string) =>
+    apiFetch<{ notifications: NotificationItem[]; unreadCount: number }>('/notifications', {
+      token,
+    }),
+
+  markRead: (token: string, id: string) =>
+    apiFetch<{ notification: NotificationItem }>(`/notifications/${id}/read`, {
+      method: 'PATCH',
+      token,
+    }),
+
+  markAllRead: (token: string) =>
+    apiFetch<{ updated: boolean }>('/notifications/read-all', {
+      method: 'PATCH',
+      token,
+    }),
+};
+

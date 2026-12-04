@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -12,6 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { notificationApi } from '@/services/api';
+import { useAuthStore } from '@/store/auth-store';
 
 const INITIAL_NOTIFS = [
   {
@@ -43,10 +45,40 @@ const INITIAL_NOTIFS = [
 export default function NotificationsScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const accessToken = useAuthStore((state) => state.accessToken);
   const [notifs, setNotifs] = useState(INITIAL_NOTIFS);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    notificationApi
+      .list(accessToken)
+      .then((res) => {
+        if (res.notifications.length > 0) {
+          setNotifs(
+            res.notifications.map((n) => ({
+              id: n.id,
+              title: n.title,
+              desc: n.message,
+              time: new Date(n.createdAt).toLocaleDateString('en-NG'),
+              unread: !n.isRead,
+              icon:
+                n.category === 'promo'
+                  ? ('flash-outline' as const)
+                  : n.category === 'system'
+                    ? ('checkmark-circle-outline' as const)
+                    : ('bicycle-outline' as const),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, [accessToken]);
 
   const markAllRead = () => {
     setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+    if (accessToken) {
+      notificationApi.markAllRead(accessToken).catch(() => {});
+    }
   };
 
   return (

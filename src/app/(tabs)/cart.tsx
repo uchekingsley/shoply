@@ -15,7 +15,7 @@ import { cartApi } from '@/services/api';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { computeCartSummary } from '@/utils/cart-calculations';
-import { AppButton, AuthModal } from '@/components/ui';
+import { AppButton } from '@/components/ui';
 import {
   CartEmptyState,
   CartItemRow,
@@ -42,11 +42,9 @@ export default function CartScreen() {
   );
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  const [authModalVisible, setAuthModalVisible] = useState(false);
-
   const handleCheckoutPress = () => {
     if (!isAuthenticated) {
-      setAuthModalVisible(true);
+      router.push('/auth?mode=login');
       return;
     }
     router.push('/checkout');
@@ -148,18 +146,6 @@ export default function CartScreen() {
           </View>
         </ScrollView>
       )}
-
-      {/* Guest checkout prompt modal */}
-      <AuthModal
-        visible={authModalVisible}
-        title="Sign in to Checkout"
-        description="Checkout, order tracking, and delivery preferences require a Shoply account."
-        onClose={() => setAuthModalVisible(false)}
-        onConfirm={() => {
-          setAuthModalVisible(false);
-          router.push('/checkout');
-        }}
-      />
     </SafeAreaView>
   );
 }

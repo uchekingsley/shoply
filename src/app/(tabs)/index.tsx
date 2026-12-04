@@ -23,7 +23,7 @@ import {
   SectionHeader,
   FlashDealsSection,
 } from '@/components/home';
-import { ProductCard, AuthModal } from '@/components/ui';
+import { ProductCard } from '@/components/ui';
 import { useCatalogStore } from '@/store/catalog-store';
 import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
@@ -44,7 +44,7 @@ export default function HomeScreen() {
 
   const handleWishlistPress = (product: Product) => {
     if (!isAuthenticated) {
-      setAuthModalVisible(true);
+      router.push('/auth?mode=login');
       return;
     }
     toggleWishlist(product);
@@ -56,7 +56,6 @@ export default function HomeScreen() {
 
   // Selected category filter
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [authModalVisible, setAuthModalVisible] = useState(false);
 
   // Filtered lists
   const flashDeals = useMemo(() => products.filter((p) => p.isFlashDeal), [products]);
@@ -274,15 +273,6 @@ export default function HomeScreen() {
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
-
-      {/* Guest Wishlist Auth Prompt */}
-      <AuthModal
-        visible={authModalVisible}
-        title="Account Required"
-        description="Guests can freely browse and build a cart, but wishlists, saved orders, and checkout require signing in."
-        onClose={() => setAuthModalVisible(false)}
-        onConfirm={() => setAuthModalVisible(false)}
-      />
     </SafeAreaView>
   );
 }

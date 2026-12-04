@@ -16,7 +16,7 @@ import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useRecentlyViewedStore } from '@/store/recently-viewed-store';
 import { useCatalogStore } from '@/store/catalog-store';
-import { AppButton, AuthModal, ProductCard } from '@/components/ui';
+import { AppButton, ProductCard } from '@/components/ui';
 import {
   ProductHeader,
   ProductGallery,
@@ -55,7 +55,6 @@ export default function ProductDetailsScreen() {
   );
   const [quantity, setQuantity] = useState(1);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [authModalVisible, setAuthModalVisible] = useState(false);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const reviewsSectionY = useRef(0);
@@ -236,7 +235,7 @@ export default function ProductDetailsScreen() {
                   <ProductCard
                     product={item}
                     onPress={(p) => router.push(`/product/${p.id}`)}
-                    onWishlistPress={() => setAuthModalVisible(true)}
+                    onWishlistPress={() => router.push('/auth?mode=login')}
                   />
                 </View>
               )}
@@ -252,19 +251,6 @@ export default function ProductDetailsScreen() {
         isAvailable={isVariationAvailable}
         onAddToCart={handleAddToCart}
         onBuyNow={handleBuyNow}
-      />
-
-      {/* Reusable Auth Gate Modal for Wishlist */}
-      <AuthModal
-        visible={authModalVisible}
-        title="Sign In for Wishlist"
-        description="Guests can browse and add items to a local cart freely. Saving products to a persistent wishlist requires signing into your Shoply account."
-        onClose={() => setAuthModalVisible(false)}
-        onConfirm={() => {
-          setAuthModalVisible(false);
-          toggleWishlist(product);
-          showToast('Signed in! Item added to your wishlist.');
-        }}
       />
     </SafeAreaView>
   );

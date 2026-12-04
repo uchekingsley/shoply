@@ -27,7 +27,7 @@ import { useOrderStore } from '@/store/order-store';
 import { useCatalogStore } from '@/store/catalog-store';
 import { computeCartSummary } from '@/utils/cart-calculations';
 import { ApiError, orderApi, paymentApi } from '@/services/api';
-import { AppButton, AuthModal } from '@/components/ui';
+import { AppButton } from '@/components/ui';
 import { PaymentMethod } from '@/types';
 
 const PAYMENT_OPTIONS: {
@@ -77,7 +77,6 @@ export default function CheckoutScreen() {
   const prependOrder = useOrderStore((state) => state.prependOrder);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
-  const [authModalVisible, setAuthModalVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const activeAddress =
@@ -90,7 +89,7 @@ export default function CheckoutScreen() {
     }
 
     if (!isAuthenticated) {
-      setAuthModalVisible(true);
+      router.push('/auth?mode=login');
       return;
     }
 
@@ -395,16 +394,6 @@ export default function CheckoutScreen() {
           onPress={handlePlaceOrder}
         />
       </View>
-
-      <AuthModal
-        visible={authModalVisible}
-        title="Sign In to Complete Order"
-        description="Per Shoply rules, completing checkout and order tracking requires an account. Your cart is preserved."
-        onClose={() => setAuthModalVisible(false)}
-        onConfirm={() => {
-          setAuthModalVisible(false);
-        }}
-      />
     </SafeAreaView>
   );
 }

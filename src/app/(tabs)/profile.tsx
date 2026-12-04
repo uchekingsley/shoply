@@ -17,7 +17,7 @@ import { useWishlistStore } from '@/store/wishlist-store';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { useOrderStore } from '@/store/order-store';
-import { AppButton, AuthModal } from '@/components/ui';
+import { AppButton } from '@/components/ui';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -29,8 +29,6 @@ export default function ProfileScreen() {
   const addresses = useAuthStore((state) => state.addresses);
   const orders = useOrderStore((state) => state.orders);
 
-  const [authModalVisible, setAuthModalVisible] = useState(false);
-  const [pendingRoute, setPendingRoute] = useState<'/orders' | '/addresses' | null>(null);
   const wishlistCount = useWishlistStore((state) => state.wishlist.length);
   const cartUnits = useCartStore((state) => state.getTotalUnits());
 
@@ -40,8 +38,7 @@ export default function ProfileScreen() {
 
   const handleOrdersClick = () => {
     if (!isAuthenticated) {
-      setPendingRoute('/orders');
-      setAuthModalVisible(true);
+      router.push('/auth?mode=login');
     } else {
       router.push('/orders');
     }
@@ -49,8 +46,7 @@ export default function ProfileScreen() {
 
   const handleAddressClick = () => {
     if (!isAuthenticated) {
-      setPendingRoute('/addresses');
-      setAuthModalVisible(true);
+      router.push('/auth?mode=login');
     } else {
       router.push('/addresses');
     }
@@ -270,23 +266,6 @@ export default function ProfileScreen() {
           Shoply Single-Vendor Store • v1.0.0 (Nigeria)
         </Text>
       </ScrollView>
-
-      <AuthModal
-        visible={authModalVisible}
-        title="Sign In to Shoply"
-        onClose={() => {
-          setAuthModalVisible(false);
-          setPendingRoute(null);
-        }}
-        onConfirm={() => {
-          setAuthModalVisible(false);
-          if (pendingRoute) {
-            const target = pendingRoute;
-            setPendingRoute(null);
-            router.push(target);
-          }
-        }}
-      />
     </SafeAreaView>
   );
 }

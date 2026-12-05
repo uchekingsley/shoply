@@ -16,6 +16,7 @@ import { useCartStore } from '@/store/cart-store';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useRecentlyViewedStore } from '@/store/recently-viewed-store';
 import { useCatalogStore } from '@/store/catalog-store';
+import { catalogApi } from '@/services/api';
 import { AppButton, ProductCard } from '@/components/ui';
 import {
   ProductHeader,
@@ -41,11 +42,22 @@ export default function ProductDetailsScreen() {
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
 
-  // Find product
-  const product = useMemo(
-    () => products.find((p) => p.id === id || p.slug === id) ?? products[0],
+  // Find product (never fall back to products[0], which would show iPhone for other items)
+  const storeProduct = useMemo(
+    () => products.find((p) => p.id === id || p.slug === id),
     [id, products]
   );
+  const [fetchedProduct, setFetchedProduct] = useState<typeof storeProduct>(undefined);
+  const product = storeProduct ?? fetchedProduct;
+
+  useEffect(() => {
+    if (!storeProduct && id) {
+      catalogApi
+        .getProduct(id)
+        .then((res) => setFetchedProduct(res.product))
+        .catch(() => {});
+    }
+  }, [id, storeProduct]);
 
   const isWishlisted = product ? isInWishlist(product.id) : false;
 
@@ -78,9 +90,11 @@ export default function ProductDetailsScreen() {
   );
 
   // Pricing & availability calculations
-  const currentPrice = selectedVariation ? selectedVariation.price : product.price;
-  const originalPrice = selectedVariation?.originalPrice ?? product.originalPrice;
-  const isVariationAvailable = selectedVariation ? selectedVariation.isAvailable : product.stockStatus !== 'out_of_stock';
+  const currentPrice = selectedVariation ? selectedVariation.price : (product?.price ?? 0);
+  const originalPrice = selectedVariation?.originalPrice ?? product?.originalPrice;
+  const isVariationAvailable = selectedVariation
+    ? selectedVariation.isAvailable
+    : product?.stockStatus !== 'out_of_stock';
   const availableStock = selectedVariation ? selectedVariation.stock : 99;
   const discountPercent =
     originalPrice && originalPrice > currentPrice
@@ -93,11 +107,13 @@ export default function ProductDetailsScreen() {
   };
 
   const handleAddToCart = () => {
+    if (!product) return;
     const res = addToCart(product, selectedVariation ?? undefined, quantity);
     showToast(res.message);
   };
 
   const handleBuyNow = () => {
+    if (!product) return;
     const res = addToCart(product, selectedVariation ?? undefined, quantity);
     if (res.success) {
       router.push('/cart');
@@ -107,6 +123,7 @@ export default function ProductDetailsScreen() {
   };
 
   const handleShare = async () => {
+    if (!product) return;
     try {
       await Share.share({
         message: `Check out ${product.name} on Shoply: ${formatNaira(currentPrice)}!`,
@@ -126,12 +143,28 @@ export default function ProductDetailsScreen() {
   };
 
   if (!product) {
+    if (!product) {
     return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Loading product...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.errorContainer}>
           <Text style={[styles.errorTitle, { color: theme.text }]}>Product Not Found</Text>
           <AppButton title="Return to Shop" variant="primary" onPress={() => router.push('/')} />
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!product) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Loading product...</Text>
       </SafeAreaView>
     );
   }

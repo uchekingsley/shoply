@@ -145,3 +145,25 @@ export interface Order {
   total: number;
   promoCode?: string;
 }
+
+export interface OrderTrackingInfo {
+  orderId: string;
+  orderStatus: OrderStatus;
+  timelineStep: number;
+  delivery: {
+    id: string;
+    status: string;
+    deliveryPin?: string | null;
+    assignedAt: string;
+    deliveredAt?: string | null;
+  } | null;
+  rider: {
+    fullName: string;
+    phoneNumber?: string | null;
+    vehicleType: string;
+    plateNumber?: string | null;
+    currentLat?: number | null;
+    currentLng?: number | null;
+    lastLocationAt?: string | null;
+  } | null;
+}

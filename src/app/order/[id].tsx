@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -23,6 +23,8 @@ import { useOrderStore } from '@/store/order-store';
 import { useAuthStore } from '@/store/auth-store';
 import { orderApi } from '@/services/api';
 import { AppButton, StatusBadge } from '@/components/ui';
+import { LiveRiderTrackingCard } from '@/components/order/LiveRiderTrackingCard';
+import type { OrderTrackingInfo } from '@/types';
 
 const TIMELINE_STEPS = [
   { step: 1, label: 'Order Confirmed', desc: 'Your order has been received by Shoply' },
@@ -36,7 +38,36 @@ export default function OrderDetailScreen() {
   const router = useRouter();
   const theme = useTheme();
   const getOrderById = useOrderStore((state) => state.getOrderById);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const order = id ? getOrderById(id) : undefined;
+  const [tracking, setTracking] = useState<OrderTrackingInfo | null>(null);
+
+  useEffect(() => {
+    if (!accessToken || !order?.id) return;
+    let active = true;
+
+    const loadTracking = async () => {
+      try {
+        const res = await orderApi.getTracking(accessToken, order.id);
+        if (active) setTracking(res);
+      } catch {
+        // Ignore transient tracking fetch failures
+      }
+    };
+
+    void loadTracking();
+    const shouldPoll = order.status !== 'Delivered' && order.status !== 'Cancelled';
+    if (!shouldPoll) return () => { active = false; };
+
+    const timer = setInterval(() => {
+      void loadTracking();
+    }, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [accessToken, order?.id, order?.status]);
 
   if (!order) {
     return (
@@ -102,6 +133,8 @@ export default function OrderDetailScreen() {
             <View style={{ height: '100%', width: `${(order.timelineStep / 4) * 100}%`, backgroundColor: Palette.actionOrange, borderRadius: 3 }} />
           </View>
         </View>
+
+        <LiveRiderTrackingCard tracking={tracking} />
 
         {/* Status Banner */}
         <View

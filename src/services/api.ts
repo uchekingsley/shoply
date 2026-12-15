@@ -3,6 +3,7 @@ import {
   Category,
   DeliveryAddress,
   Order,
+  OrderTrackingInfo,
   PaymentMethod,
   Product,
   User,
@@ -234,6 +235,9 @@ export const orderApi = {
 
   getById: (token: string, id: string) =>
     apiFetch<{ order: Order }>(`/orders/${id}`, { token }),
+
+  getTracking: (token: string, id: string) =>
+    apiFetch<OrderTrackingInfo>(`/orders/${id}/tracking`, { token }),
 
   create: (
     token: string,

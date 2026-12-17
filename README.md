@@ -18,7 +18,7 @@ A React Native (Expo Router) mobile e-commerce application built for Nigeria wit
 - **Cart, Checkout & Orders**
   - **Cart (`src/app/(tabs)/cart.tsx`):** Quantity controls synced to `/api/cart/<id>`, promo code validation (`SHOPLY10`, `NAIJA5000`, `FREESHIP`), and empty-state CTA.
   - **Checkout (`src/app/checkout.tsx`):** Supports **Paystack Card / USSD**, **Instant Bank Transfer**, and **Cash on Delivery (COD)**, with server-to-server verification and clean handling for cancelled sessions or pending bank transfers.
-  - **Orders & Tracking (`src/app/orders.tsx`, `src/app/order/[id].tsx`):** 4-step delivery timeline, itemized receipt, and **Cancel Order** for `Processing` orders.
+  - **Orders & Tracking (`src/app/orders.tsx`, `src/app/order/[id].tsx`):** 4-step delivery timeline, itemized receipt, **Cancel Order** for `Processing` orders, and **Live Rider Tracking** (`src/components/order/LiveRiderTrackingCard.tsx`) polling `GET /api/orders/<id>/tracking` every 15s with a 4-digit **Delivery PIN**, rider contact button, and live Mapbox Static pin / GPS fallback.
 - **Account & Support**
   - **Profile (`src/app/(tabs)/profile.tsx`) & Account Settings (`src/app/settings.tsx`):** Edit First Name, Last Name, Email, and Nigerian Phone via `PATCH /api/auth/me`.
   - **Delivery Addresses (`src/app/addresses.tsx`):** Manage Nigerian delivery addresses with State & City/LGA.
@@ -61,7 +61,7 @@ Shoply/
 │   │   ├── orders.tsx             # Order history
 │   │   ├── notifications.tsx      # Notifications center
 │   │   └── support.tsx            # Help & FAQs
-│   ├── components/                # Reusable UI, Home, Cart, Product components
+│   ├── components/                # Reusable UI, Home, Cart, Product, Order (`LiveRiderTrackingCard`) components
 │   ├── constants/theme.ts         # Obsidian & Fresh Lime tokens + formatNaira()
 │   ├── services/api.ts            # Typed REST API client
 │   ├── store/                     # Zustand stores (auth, cart, catalog, orders, wishlist)
@@ -96,6 +96,7 @@ By default, `src/services/api.ts` points to the live Render backend (`https://sh
 
 ```env
 EXPO_PUBLIC_API_URL=http://<YOUR_LOCAL_IP>:5000/api
+EXPO_PUBLIC_MAPBOX_TOKEN=pk.<YOUR_MAPBOX_PUBLIC_TOKEN> # Optional: enables Mapbox static rider pin on Order Tracking
 ```
 
 ### Type Check

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -39,11 +38,90 @@ export default function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (mode === 'signup') setIsSignUp(true);
     else if (mode === 'login') setIsSignUp(false);
   }, [mode]);
+
+  const markTouched = (field: string) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const resetValidation = () => {
+    setErrorMessage(null);
+    setTouched({});
+    setSubmitted(false);
+  };
+
+  const isValidEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+
+  const isValidNigerianPhone = (val: string) => {
+    const cleaned = val.replace(/[\s\-()]/g, '');
+    return /^(\+?234|0)(70|80|81|90|91)\d{8}$/.test(cleaned);
+  };
+
+  const getFieldErrors = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+
+    if (isSignUp) {
+      if (!firstName.trim()) {
+        errors.firstName = 'First name is required.';
+      } else if (firstName.trim().length < 2) {
+        errors.firstName = 'Must be at least 2 characters.';
+      }
+
+      if (!lastName.trim()) {
+        errors.lastName = 'Last name is required.';
+      } else if (lastName.trim().length < 2) {
+        errors.lastName = 'Must be at least 2 characters.';
+      }
+
+      if (!email.trim()) {
+        errors.email = 'Email address is required.';
+      } else if (!isValidEmail(email)) {
+        errors.email = 'Enter a valid email address.';
+      }
+
+      if (!phoneNumber.trim()) {
+        errors.phoneNumber = 'Nigerian phone number is required.';
+      } else if (!isValidNigerianPhone(phoneNumber)) {
+        errors.phoneNumber = 'Enter a valid Nigerian number (e.g. +2348012345678 or 08012345678).';
+      }
+
+      if (!password) {
+        errors.password = 'Password is required.';
+      } else if (password.length < 6) {
+        errors.password = 'Password must be at least 6 characters.';
+      }
+
+      if (!confirmPassword) {
+        errors.confirmPassword = 'Please confirm your password.';
+      } else if (password !== confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match.';
+      }
+    } else {
+      if (!identifier.trim()) {
+        errors.identifier = 'Email or Nigerian phone number is required.';
+      } else if (!isValidEmail(identifier) && !isValidNigerianPhone(identifier)) {
+        errors.identifier = 'Enter a valid email or Nigerian phone number.';
+      }
+
+      if (!password) {
+        errors.password = 'Password is required.';
+      } else if (password.length < 6) {
+        errors.password = 'Password must be at least 6 characters.';
+      }
+    }
+
+    return errors;
+  };
+
+  const fieldErrors = getFieldErrors();
+  const showFieldError = (field: string) =>
+    Boolean((touched[field] || submitted) && fieldErrors[field]);
 
   const syncGuestCart = async (token?: string) => {
     if (!token || cartItems.length === 0) return;
@@ -63,25 +141,13 @@ export default function AuthScreen() {
 
   const handleSubmit = async () => {
     setErrorMessage(null);
+    setSubmitted(true);
+
+    if (Object.keys(fieldErrors).length > 0) {
+      return;
+    }
 
     if (isSignUp) {
-      if (!firstName.trim() || !lastName.trim()) {
-        setErrorMessage('Please enter both your first name and last name.');
-        return;
-      }
-      if (!email.trim() && !phoneNumber.trim()) {
-        setErrorMessage('Please enter an email address or Nigerian phone number.');
-        return;
-      }
-      if (password.length < 6) {
-        setErrorMessage('Password must be at least 6 characters.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setErrorMessage('Passwords do not match.');
-        return;
-      }
-
       setLoading(true);
       const res = await register({
         fullName: `${firstName.trim()} ${lastName.trim()}`,
@@ -100,15 +166,6 @@ export default function AuthScreen() {
       completeOnboarding();
       router.replace('/(tabs)');
     } else {
-      if (!identifier.trim()) {
-        setErrorMessage('Please enter your email or Nigerian phone number.');
-        return;
-      }
-      if (password.length < 6) {
-        setErrorMessage('Password must be at least 6 characters.');
-        return;
-      }
-
       setLoading(true);
       const res = await login(identifier.trim(), password);
       setLoading(false);
@@ -174,7 +231,7 @@ export default function AuthScreen() {
             <Pressable
               style={[styles.tabBtn, !isSignUp && styles.tabBtnActive]}
               onPress={() => {
-                setErrorMessage(null);
+                resetValidation();
                 setIsSignUp(false);
               }}
             >
@@ -185,7 +242,7 @@ export default function AuthScreen() {
             <Pressable
               style={[styles.tabBtn, isSignUp && styles.tabBtnActive]}
               onPress={() => {
-                setErrorMessage(null);
+                resetValidation();
                 setIsSignUp(true);
               }}
             >
@@ -201,73 +258,94 @@ export default function AuthScreen() {
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.label}>First Name</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, showFieldError('firstName') && styles.inputError]}
                     value={firstName}
                     onChangeText={setFirstName}
+                    onBlur={() => markTouched('firstName')}
                     placeholder="Chinedu"
                     placeholderTextColor="#9CA3AF"
                     autoCapitalize="words"
                   />
+                  {showFieldError('firstName') && (
+                    <Text style={styles.fieldError}>{fieldErrors.firstName}</Text>
+                  )}
                 </View>
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.label}>Last Name</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, showFieldError('lastName') && styles.inputError]}
                     value={lastName}
                     onChangeText={setLastName}
+                    onBlur={() => markTouched('lastName')}
                     placeholder="Okafor"
                     placeholderTextColor="#9CA3AF"
                     autoCapitalize="words"
                   />
+                  {showFieldError('lastName') && (
+                    <Text style={styles.fieldError}>{fieldErrors.lastName}</Text>
+                  )}
                 </View>
               </View>
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Email Address</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, showFieldError('email') && styles.inputError]}
                   value={email}
                   onChangeText={setEmail}
+                  onBlur={() => markTouched('email')}
                   placeholder="chinedu@example.com"
                   placeholderTextColor="#9CA3AF"
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
+                {showFieldError('email') && (
+                  <Text style={styles.fieldError}>{fieldErrors.email}</Text>
+                )}
               </View>
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Nigerian Phone Number</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, showFieldError('phoneNumber') && styles.inputError]}
                   value={phoneNumber}
                   onChangeText={setPhoneNumber}
+                  onBlur={() => markTouched('phoneNumber')}
                   placeholder="+234 801 234 5678"
                   placeholderTextColor="#9CA3AF"
                   keyboardType="phone-pad"
                 />
+                {showFieldError('phoneNumber') && (
+                  <Text style={styles.fieldError}>{fieldErrors.phoneNumber}</Text>
+                )}
               </View>
             </>
           ) : (
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>Email or Nigerian Phone</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, showFieldError('identifier') && styles.inputError]}
                 value={identifier}
                 onChangeText={setIdentifier}
+                onBlur={() => markTouched('identifier')}
                 placeholder="you@example.com or 08012345678"
                 placeholderTextColor="#9CA3AF"
                 autoCapitalize="none"
               />
+              {showFieldError('identifier') && (
+                <Text style={styles.fieldError}>{fieldErrors.identifier}</Text>
+              )}
             </View>
           )}
 
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordWrap}>
+            <View style={[styles.passwordWrap, showFieldError('password') && styles.inputError]}>
               <TextInput
                 style={styles.passwordInput}
                 value={password}
                 onChangeText={setPassword}
+                onBlur={() => markTouched('password')}
                 placeholder="Minimum 6 characters"
                 placeholderTextColor="#9CA3AF"
                 secureTextEntry={!showPassword}
@@ -280,19 +358,26 @@ export default function AuthScreen() {
                 />
               </Pressable>
             </View>
+            {showFieldError('password') && (
+              <Text style={styles.fieldError}>{fieldErrors.password}</Text>
+            )}
           </View>
 
           {isSignUp ? (
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>Confirm Password</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, showFieldError('confirmPassword') && styles.inputError]}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
+                onBlur={() => markTouched('confirmPassword')}
                 placeholder="Re-enter password"
                 placeholderTextColor="#9CA3AF"
                 secureTextEntry={!showPassword}
               />
+              {showFieldError('confirmPassword') && (
+                <Text style={styles.fieldError}>{fieldErrors.confirmPassword}</Text>
+              )}
             </View>
           ) : (
             <Pressable
@@ -441,6 +526,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     color: Palette.brandNavy,
+  },
+  inputError: {
+    borderColor: Palette.errorRed,
+  },
+  fieldError: {
+    marginTop: 4,
+    fontSize: 12,
+    color: Palette.errorRed,
+    fontWeight: '600',
   },
   passwordWrap: {
     flexDirection: 'row',

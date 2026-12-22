@@ -23,6 +23,12 @@ const DEFAULT_BASE_URL =
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || DEFAULT_BASE_URL;
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -73,6 +79,9 @@ async function apiFetch<T>(
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      if (response.status === 401 && token && unauthorizedHandler) {
+        unauthorizedHandler();
+      }
       throw new ApiError(
         data?.error || 'Something went wrong. Please try again.',
         response.status

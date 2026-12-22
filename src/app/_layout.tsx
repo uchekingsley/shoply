@@ -1,19 +1,40 @@
 import { useEffect } from 'react';
-import { Stack, DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack, DarkTheme, DefaultTheme, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Alert, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { API_BASE_URL } from '@/services/api';
+import { API_BASE_URL, setUnauthorizedHandler } from '@/services/api';
+import { useAuthStore } from '@/store/auth-store';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const router = useRouter();
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/health`).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let handling401 = false;
+    setUnauthorizedHandler(() => {
+      if (handling401) return;
+      handling401 = true;
+      useAuthStore.getState().logout();
+      Alert.alert('Session Expired', 'Please sign in again.', [
+        {
+          text: 'OK',
+          onPress: () => {
+            handling401 = false;
+          },
+        },
+      ]);
+      router.replace('/auth');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [router]);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

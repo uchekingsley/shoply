@@ -35,9 +35,29 @@ async function apiFetch<T>(
   path: string,
   options: RequestInit & { token?: string | null; timeoutMs?: number } = {}
 ): Promise<T> {
-  const { token, timeoutMs = 25000, headers, ...rest } = options;
+  const {
+    token,
+    timeoutMs = 25000,
+    signal: callerSignal,
+    headers,
+    ...rest
+  } = options;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -63,10 +83,13 @@ async function apiFetch<T>(
   } catch (err: any) {
     if (err instanceof ApiError) throw err;
     if (err?.name === 'AbortError') {
-      throw new ApiError(
-        'Request timed out. Please check your connection and try again.',
-        408
-      );
+      if (timedOut) {
+        throw new ApiError(
+          'Server is waking up or network is slow. Please try again.',
+          408
+        );
+      }
+      throw err;
     }
     throw new ApiError(
       'Unable to reach Shoply server. Make sure Flask is running.',
@@ -74,6 +97,7 @@ async function apiFetch<T>(
     );
   } finally {
     clearTimeout(timer);
+    callerSignal?.removeEventListener('abort', onCallerAbort);
   }
 }
 
@@ -236,8 +260,8 @@ export const orderApi = {
   getById: (token: string, id: string) =>
     apiFetch<{ order: Order }>(`/orders/${id}`, { token }),
 
-  getTracking: (token: string, id: string) =>
-    apiFetch<OrderTrackingInfo>(`/orders/${id}/tracking`, { token }),
+  getTracking: (token: string, id: string, signal?: AbortSignal) =>
+    apiFetch<OrderTrackingInfo>(`/orders/${id}/tracking`, { token, signal }),
 
   create: (
     token: string,

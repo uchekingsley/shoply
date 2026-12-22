@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  AppState,
   Pressable,
   ScrollView,
   StatusBar,
@@ -45,27 +46,50 @@ export default function OrderDetailScreen() {
   useEffect(() => {
     if (!accessToken || !order?.id) return;
     let active = true;
+    let controller: AbortController | null = null;
+    let isForeground = AppState.currentState === 'active';
 
     const loadTracking = async () => {
+      controller?.abort();
+      controller = new AbortController();
       try {
-        const res = await orderApi.getTracking(accessToken, order.id);
+        const res = await orderApi.getTracking(accessToken, order.id, controller.signal);
         if (active) setTracking(res);
       } catch {
-        // Ignore transient tracking fetch failures
+        // Ignore aborted or transient tracking fetch failures
       }
     };
 
     void loadTracking();
     const shouldPoll = order.status !== 'Delivered' && order.status !== 'Cancelled';
-    if (!shouldPoll) return () => { active = false; };
+    if (!shouldPoll) {
+      return () => {
+        active = false;
+        controller?.abort();
+      };
+    }
 
     const timer = setInterval(() => {
-      void loadTracking();
+      if (isForeground) {
+        void loadTracking();
+      }
     }, 15000);
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      const wasBackground = !isForeground;
+      isForeground = nextState === 'active';
+      if (wasBackground && isForeground && active) {
+        void loadTracking();
+      } else if (!isForeground) {
+        controller?.abort();
+      }
+    });
 
     return () => {
       active = false;
+      controller?.abort();
       clearInterval(timer);
+      sub.remove();
     };
   }, [accessToken, order?.id, order?.status]);
 

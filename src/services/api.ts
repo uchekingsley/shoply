@@ -37,7 +37,7 @@ async function apiFetch<T>(
 ): Promise<T> {
   const {
     token,
-    timeoutMs = 25000,
+    timeoutMs = 60000,
     signal: callerSignal,
     headers,
     ...rest

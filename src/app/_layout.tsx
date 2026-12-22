@@ -9,13 +9,38 @@ import { useAuthStore } from '@/store/auth-store';
 
 SplashScreen.preventAutoHideAsync();
 
+function isJwtExpired(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { exp?: number };
+    if (typeof payload.exp !== 'number') return false;
+    return payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const router = useRouter();
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/health`).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    if (isJwtExpired(accessToken)) {
+      useAuthStore.getState().logout();
+      Alert.alert('Session Expired', 'Please sign in again.');
+      router.replace('/auth');
+    }
+  }, [accessToken, router]);
 
   useEffect(() => {
     let handling401 = false;

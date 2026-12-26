@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import {
   Category,
   DeliveryAddress,
@@ -10,18 +9,14 @@ import {
 } from '@/types';
 
 /**
- * Resolve Flask API base URL:
- * - Physical device: set EXPO_PUBLIC_API_URL in Shoply/.env (e.g. http://192.168.x.x:5000/api)
- * - Android Emulator: 10.0.2.2 maps to host machine's localhost
- * - iOS Simulator / Web: localhost
+ * Resolve Shoply API base URL:
+ * - Defaults to the live Render backend so release/dev builds never fall back to localhost.
+ * - Override locally in .env (e.g. EXPO_PUBLIC_API_URL=http://192.168.x.x:5000/api)
  */
-const DEFAULT_BASE_URL =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:5000/api'
-    : 'http://localhost:5000/api';
+const DEFAULT_BASE_URL = 'https://shoply-api-7wre.onrender.com/api';
 
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || DEFAULT_BASE_URL;
+  process.env.EXPO_PUBLIC_API_URL?.trim() || DEFAULT_BASE_URL;
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -70,7 +65,7 @@ async function apiFetch<T>(
       ...rest,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(rest.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(headers || {}),
       },
@@ -100,8 +95,11 @@ async function apiFetch<T>(
       }
       throw err;
     }
+    if (__DEV__) {
+      console.warn(`[API] Network error for ${API_BASE_URL}${path}:`, err);
+    }
     throw new ApiError(
-      'Unable to reach Shoply server. Make sure Flask is running.',
+      'Unable to reach Shoply server. Please check your internet connection and try again.',
       0
     );
   } finally {

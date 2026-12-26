@@ -106,7 +106,7 @@ export interface DeliveryAddress {
 export interface User {
   id: string;
   fullName: string;
-  email: string;
+  email?: string | null;
   phoneNumber?: string;
   isGuest: boolean;
   addresses: DeliveryAddress[];
@@ -115,7 +115,14 @@ export interface User {
 
 export type PaymentMethod = 'card' | 'transfer' | 'cod';
 
-export type OrderStatus = 'Processing' | 'Packed' | 'Shipped' | 'In Transit' | 'Delivered' | 'Cancelled';
+export type OrderStatus =
+  | 'Processing'
+  | 'Packed'
+  | 'Shipped'
+  | 'In Transit'
+  | 'Delivered'
+  | 'Return Requested'
+  | 'Cancelled';
 
 export interface OrderItem {
   productId: string;

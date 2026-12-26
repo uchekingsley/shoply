@@ -26,6 +26,7 @@ import { useCartStore } from '@/store/cart-store';
 import { AppButton, AppInput, StatusBadge } from '@/components/ui';
 import { calculateDeliveryFee } from '@/utils/cart-calculations';
 import { DeliveryAddress } from '@/types';
+import { isValidNigerianPhone, sanitizePhoneInput } from '@/utils/validation';
 
 const NIGERIAN_STATES = ['Lagos', 'FCT - Abuja', 'Rivers', 'Oyo', 'Kano'];
 
@@ -64,8 +65,8 @@ export default function AddressesScreen() {
       setFormError('Recipient full name is required.');
       return;
     }
-    if (phoneNumber.trim().length < 10) {
-      setFormError('Please enter a valid Nigerian phone number.');
+    if (!isValidNigerianPhone(phoneNumber)) {
+      setFormError('Please enter a valid Nigerian phone number (e.g. +2348012345678 or 08012345678).');
       return;
     }
     if (!cityOrLGA.trim()) {
@@ -198,7 +199,7 @@ export default function AddressesScreen() {
                 label="Phone Number"
                 placeholder="+234 803 123 4567"
                 value={phoneNumber}
-                onChangeText={setPhoneNumber}
+                onChangeText={(text) => setPhoneNumber(sanitizePhoneInput(text))}
                 keyboardType="phone-pad"
               />
 

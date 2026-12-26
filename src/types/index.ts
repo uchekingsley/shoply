@@ -115,7 +115,7 @@ export interface User {
 
 export type PaymentMethod = 'card' | 'transfer' | 'cod';
 
-export type OrderStatus = 'Processing' | 'Packed' | 'In Transit' | 'Delivered' | 'Cancelled';
+export type OrderStatus = 'Processing' | 'Packed' | 'Shipped' | 'In Transit' | 'Delivered' | 'Cancelled';
 
 export interface OrderItem {
   productId: string;

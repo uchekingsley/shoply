@@ -17,6 +17,11 @@ import { BorderRadius, Palette, Spacing } from '@/constants/theme';
 import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
 import { cartApi } from '@/services/api';
+import {
+  isValidEmail,
+  isValidNigerianPhone,
+  sanitizePhoneInput,
+} from '@/utils/validation';
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -54,13 +59,6 @@ export default function AuthScreen() {
     setErrorMessage(null);
     setTouched({});
     setSubmitted(false);
-  };
-
-  const isValidEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
-
-  const isValidNigerianPhone = (val: string) => {
-    const cleaned = val.replace(/[\s\-()]/g, '');
-    return /^(\+?234|0)(70|80|81|90|91)\d{8}$/.test(cleaned);
   };
 
   const getFieldErrors = (): Record<string, string> => {
@@ -309,7 +307,7 @@ export default function AuthScreen() {
                 <TextInput
                   style={[styles.input, showFieldError('phoneNumber') && styles.inputError]}
                   value={phoneNumber}
-                  onChangeText={setPhoneNumber}
+                  onChangeText={(text) => setPhoneNumber(sanitizePhoneInput(text))}
                   onBlur={() => markTouched('phoneNumber')}
                   placeholder="+234 801 234 5678"
                   placeholderTextColor="#9CA3AF"

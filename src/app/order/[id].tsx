@@ -23,22 +23,30 @@ import { useTheme } from '@/hooks/use-theme';
 import { useOrderStore } from '@/store/order-store';
 import { useAuthStore } from '@/store/auth-store';
 import { orderApi } from '@/services/api';
-import { AppButton, StatusBadge } from '@/components/ui';
+import { AppButton, BadgeVariant, StatusBadge } from '@/components/ui';
 import { LiveRiderTrackingCard } from '@/components/order/LiveRiderTrackingCard';
-import type { OrderTrackingInfo } from '@/types';
+import type { Order, OrderTrackingInfo } from '@/types';
 
 const TIMELINE_STEPS = [
   { step: 1, label: 'Order Confirmed', desc: 'Your order has been received by Shoply' },
-  { step: 2, label: 'Packed at Lagos Hub', desc: 'Items inspected and sealed for dispatch' },
+  { step: 2, label: 'Packed & Shipped', desc: 'Items inspected and dispatched from Lagos Hub' },
   { step: 3, label: 'Out for Delivery', desc: 'With courier en route to your address' },
   { step: 4, label: 'Delivered', desc: 'Package handed over to recipient' },
 ];
+
+function getStatusVariant(status: Order['status']): BadgeVariant {
+  if (status === 'Delivered') return 'success';
+  if (status === 'Cancelled') return 'error';
+  if (status === 'In Transit') return 'brand';
+  return 'warning';
+}
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
   const getOrderById = useOrderStore((state) => state.getOrderById);
+  const prependOrder = useOrderStore((state) => state.prependOrder);
   const accessToken = useAuthStore((state) => state.accessToken);
   const order = id ? getOrderById(id) : undefined;
   const [tracking, setTracking] = useState<OrderTrackingInfo | null>(null);
@@ -49,18 +57,27 @@ export default function OrderDetailScreen() {
     let controller: AbortController | null = null;
     let isForeground = AppState.currentState === 'active';
 
-    const loadTracking = async () => {
+    const loadOrderAndTracking = async () => {
       controller?.abort();
       controller = new AbortController();
-      try {
-        const res = await orderApi.getTracking(accessToken, order.id, controller.signal);
-        if (active) setTracking(res);
-      } catch {
-        // Ignore aborted or transient tracking fetch failures
+      const { signal } = controller;
+
+      const [orderResult, trackingResult] = await Promise.allSettled([
+        orderApi.getById(accessToken, order.id, signal),
+        orderApi.getTracking(accessToken, order.id, signal),
+      ]);
+
+      if (!active || signal.aborted) return;
+
+      if (orderResult.status === 'fulfilled' && orderResult.value.order) {
+        prependOrder(orderResult.value.order);
+      }
+      if (trackingResult.status === 'fulfilled') {
+        setTracking(trackingResult.value);
       }
     };
 
-    void loadTracking();
+    void loadOrderAndTracking();
     const shouldPoll = order.status !== 'Delivered' && order.status !== 'Cancelled';
     if (!shouldPoll) {
       return () => {
@@ -71,7 +88,7 @@ export default function OrderDetailScreen() {
 
     const timer = setInterval(() => {
       if (isForeground) {
-        void loadTracking();
+        void loadOrderAndTracking();
       }
     }, 15000);
 
@@ -79,7 +96,7 @@ export default function OrderDetailScreen() {
       const wasBackground = !isForeground;
       isForeground = nextState === 'active';
       if (wasBackground && isForeground && active) {
-        void loadTracking();
+        void loadOrderAndTracking();
       } else if (!isForeground) {
         controller?.abort();
       }
@@ -91,7 +108,7 @@ export default function OrderDetailScreen() {
       clearInterval(timer);
       sub.remove();
     };
-  }, [accessToken, order?.id, order?.status]);
+  }, [accessToken, order?.id, order?.status, prependOrder]);
 
   if (!order) {
     return (
@@ -142,7 +159,7 @@ export default function OrderDetailScreen() {
             <Text style={{ color: '#A3A3A3', fontSize: 12, fontWeight: '600' }}>{order.id}</Text>
             <StatusBadge
               label={order.status}
-              variant={order.status === 'Delivered' ? 'success' : 'warning'}
+              variant={getStatusVariant(order.status)}
               size="sm"
             />
           </View>
@@ -154,7 +171,14 @@ export default function OrderDetailScreen() {
             {order.riderInfo ? ` • ${order.riderInfo}` : ''}
           </Text>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden', marginTop: 4 }}>
-            <View style={{ height: '100%', width: `${(order.timelineStep / 4) * 100}%`, backgroundColor: Palette.actionOrange, borderRadius: 3 }} />
+            <View
+              style={{
+                height: '100%',
+                width: `${order.status === 'Cancelled' ? 0 : (order.timelineStep / 4) * 100}%`,
+                backgroundColor: order.status === 'Cancelled' ? Palette.errorRed : Palette.actionOrange,
+                borderRadius: 3,
+              }}
+            />
           </View>
         </View>
 
@@ -171,14 +195,14 @@ export default function OrderDetailScreen() {
             <Text style={[styles.cardTitle, { color: theme.text }]}>Delivery Timeline</Text>
             <StatusBadge
               label={order.status}
-              variant={order.status === 'Delivered' ? 'success' : 'warning'}
+              variant={getStatusVariant(order.status)}
               size="sm"
             />
           </View>
 
           <View style={styles.timeline}>
             {TIMELINE_STEPS.map((item, idx) => {
-              const isCompleted = item.step <= order.timelineStep;
+              const isCompleted = order.status !== 'Cancelled' && item.step <= order.timelineStep;
               const isLast = idx === TIMELINE_STEPS.length - 1;
               return (
                 <View key={item.step} style={styles.timelineRow}>

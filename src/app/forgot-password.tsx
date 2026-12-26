@@ -17,6 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authApi } from '@/services/api';
+import {
+  isValidEmailOrNigerianPhone,
+  isValidOtp,
+  sanitizeOtpInput,
+} from '@/utils/validation';
 
 type Step = 'request' | 'verify' | 'reset';
 
@@ -32,8 +37,11 @@ export default function ForgotPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleRequestCode = async () => {
-    if (!identifier.trim()) {
-      Alert.alert('Required', 'Please enter your email or Nigerian phone number.');
+    if (!identifier.trim() || !isValidEmailOrNigerianPhone(identifier)) {
+      Alert.alert(
+        'Invalid Email or Phone',
+        'Please enter a valid email address or Nigerian phone number (e.g. +2348012345678 or 08012345678).'
+      );
       return;
     }
     setLoading(true);
@@ -49,8 +57,8 @@ export default function ForgotPasswordScreen() {
   };
 
   const handleVerifyCode = async () => {
-    if (code.trim().length < 6) {
-      Alert.alert('Invalid Code', 'Please enter the 6-digit reset code.');
+    if (!isValidOtp(code)) {
+      Alert.alert('Invalid Code', 'Please enter the exact 6-digit numeric reset code.');
       return;
     }
     setLoading(true);
@@ -156,7 +164,7 @@ export default function ForgotPasswordScreen() {
                 <TextInput
                   style={[styles.input, { backgroundColor: theme.background, borderColor: theme.border, color: theme.text, letterSpacing: 6, textAlign: 'center', fontSize: 18, fontWeight: '700' }]}
                   value={code}
-                  onChangeText={setCode}
+                  onChangeText={(text) => setCode(sanitizeOtpInput(text))}
                   placeholder="000000"
                   placeholderTextColor={theme.textSecondary}
                   keyboardType="number-pad"

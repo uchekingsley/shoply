@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
   AppState,
-  Image,
-  PanResponder,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -12,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Mapbox from '@rnmapbox/maps';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BorderRadius, Palette, Spacing } from '@/constants/theme';
@@ -43,7 +41,7 @@ const STATUS_TO_INDEX: Record<string, number> = {
 };
 
 const DEFAULT_ZOOM = 14;
-const MIN_ZOOM = 11;
+const MIN_ZOOM = 10;
 const MAX_ZOOM = 18;
 
 async function geocodeAddress(query: string, token: string): Promise<LngLat | null> {
@@ -73,7 +71,7 @@ async function fetchRouteSummary(
     const url =
       `https://api.mapbox.com/directions/v5/mapbox/driving/` +
       `${origin[0]},${origin[1]};${dest[0]},${dest[1]}` +
-      `?geometries=geojson&overview=simplified&access_token=${encodeURIComponent(token)}`;
+      `?geometries=geojson&overview=full&access_token=${encodeURIComponent(token)}`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const json = await res.json();
@@ -81,7 +79,7 @@ async function fetchRouteSummary(
     const coords = route?.geometry?.coordinates;
     if (!route || !Array.isArray(coords) || coords.length === 0) return null;
     return {
-      coords: coords.slice(0, 80) as LngLat[],
+      coords: coords as LngLat[],
       distanceKm: Number(route.distance || 0) / 1000,
       durationMin: Math.max(1, Math.round(Number(route.duration || 0) / 60)),
     };
@@ -96,12 +94,12 @@ export default function OrderLiveMapScreen() {
   const theme = useTheme();
   const accessToken = useAuthStore((state) => state.accessToken);
   const order = useOrderStore((state) => (id ? state.getOrderById(id) : undefined));
+  const cameraRef = useRef<Mapbox.Camera>(null);
 
   const [tracking, setTracking] = useState<OrderTrackingInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [fitMode, setFitMode] = useState<'route' | 'rider'>('route');
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [error, setError] = useState<string | null>(null);
   const [dropoffCoords, setDropoffCoords] = useState<LngLat | null>(null);
@@ -111,34 +109,17 @@ export default function OrderLiveMapScreen() {
     durationMin: number;
   } | null>(null);
 
-  // Local drag pan for touchable map feel (no extra native deps required)
-  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 4 || Math.abs(g.dy) > 4,
-        onPanResponderGrant: () => {
-          pan.extractOffset();
-        },
-        onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], {
-          useNativeDriver: false,
-        }),
-        onPanResponderRelease: () => {
-          pan.flattenOffset();
-        },
-      }),
-    [pan]
-  );
-
-  const recenter = useCallback(() => {
-    Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
-  }, [pan]);
-
   const mapboxToken = (
     process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ||
     process.env.EXPO_PUBLIC_MAPBOX_TOKEN ||
     ''
   ).trim();
+
+  useEffect(() => {
+    if (mapboxToken) {
+      Mapbox.setAccessToken(mapboxToken);
+    }
+  }, [mapboxToken]);
 
   const fetchTracking = useCallback(
     async (signal?: AbortSignal, manual = false) => {
@@ -221,17 +202,18 @@ export default function OrderLiveMapScreen() {
 
   const rider = tracking?.rider ?? null;
   const delivery = tracking?.delivery ?? null;
-  const hasCoords =
-    typeof rider?.currentLat === 'number' && typeof rider?.currentLng === 'number';
-  const riderCoords: LngLat | null = hasCoords
-    ? [rider!.currentLng as number, rider!.currentLat as number]
-    : null;
+  const riderLat = typeof rider?.currentLat === 'number' ? rider.currentLat : null;
+  const riderLng = typeof rider?.currentLng === 'number' ? rider.currentLng : null;
+  const hasCoords = riderLat !== null && riderLng !== null;
+
+  const riderCoords = useMemo<LngLat | null>(
+    () => (hasCoords ? [riderLng, riderLat] : null),
+    [hasCoords, riderLng, riderLat]
+  );
 
   const isPrePickup =
     delivery?.status === 'assigned' || delivery?.status === 'accepted';
-  const targetCoords: LngLat | null = isPrePickup
-    ? IKEJA_HUB_COORDS
-    : dropoffCoords;
+  const targetCoords: LngLat | null = isPrePickup ? IKEJA_HUB_COORDS : dropoffCoords;
   const targetLabel = isPrePickup
     ? 'Heading to Ikeja Hub (pickup)'
     : dropoffCoords
@@ -251,53 +233,64 @@ export default function OrderLiveMapScreen() {
     return () => {
       active = false;
     };
-  }, [
-    mapboxToken,
-    riderCoords?.[0],
-    riderCoords?.[1],
-    targetCoords?.[0],
-    targetCoords?.[1],
-  ]);
+  }, [mapboxToken, riderCoords, targetCoords]);
 
-  const mapUrl = useMemo(() => {
-    if (!mapboxToken || !riderCoords) return null;
+  const bounds = useMemo(() => {
+    if (!riderCoords || !targetCoords) return null;
+    return {
+      ne: [
+        Math.max(riderCoords[0], targetCoords[0]) + 0.008,
+        Math.max(riderCoords[1], targetCoords[1]) + 0.008,
+      ] as LngLat,
+      sw: [
+        Math.min(riderCoords[0], targetCoords[0]) - 0.008,
+        Math.min(riderCoords[1], targetCoords[1]) - 0.008,
+      ] as LngLat,
+    };
+  }, [riderCoords, targetCoords]);
 
-    const overlays: string[] = [];
+  const routeGeoJson = useMemo(() => {
+    if (!routeInfo?.coords || routeInfo.coords.length < 2) return null;
+    return {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: {
+        type: 'LineString' as const,
+        coordinates: routeInfo.coords,
+      },
+    };
+  }, [routeInfo]);
 
-    if (routeInfo?.coords && routeInfo.coords.length >= 2) {
-      const geojson = {
-        type: 'Feature',
-        properties: {
-          stroke: '#94C83D',
-          'stroke-width': 4,
-          'stroke-opacity': 0.9,
-        },
-        geometry: {
-          type: 'LineString',
-          coordinates: routeInfo.coords,
-        },
-      };
-      overlays.push(`geojson(${encodeURIComponent(JSON.stringify(geojson))})`);
+  const fitToRoute = useCallback(() => {
+    if (bounds && cameraRef.current) {
+      cameraRef.current.fitBounds(bounds.ne, bounds.sw, [80, 56, 80, 56], 500);
+    } else if (riderCoords && cameraRef.current) {
+      cameraRef.current.setCamera({
+        centerCoordinate: riderCoords,
+        zoomLevel: DEFAULT_ZOOM,
+        animationDuration: 500,
+      });
     }
+  }, [bounds, riderCoords]);
 
-    if (targetCoords) {
-      const icon = isPrePickup ? 'warehouse' : 'home';
-      overlays.push(`pin-l-${icon}+141414(${targetCoords[0]},${targetCoords[1]})`);
-    }
+  const focusOnRider = useCallback(() => {
+    if (!riderCoords || !cameraRef.current) return;
+    cameraRef.current.setCamera({
+      centerCoordinate: riderCoords,
+      zoomLevel: 16,
+      animationDuration: 500,
+    });
+    setZoom(16);
+  }, [riderCoords]);
 
-    overlays.push(`pin-l-bicycle+94C83D(${riderCoords[0]},${riderCoords[1]})`);
-
-    const viewport =
-      fitMode === 'route' && targetCoords
-        ? 'auto'
-        : `${riderCoords[0]},${riderCoords[1]},${zoom},0`;
-
-    return (
-      `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/` +
-      `${overlays.join(',')}/${viewport}/800x1000@2x` +
-      `?padding=90,60,90,60&access_token=${encodeURIComponent(mapboxToken)}`
-    );
-  }, [mapboxToken, riderCoords, targetCoords, routeInfo, isPrePickup, fitMode, zoom]);
+  const handleZoom = useCallback(
+    (delta: number) => {
+      const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom + delta));
+      setZoom(next);
+      cameraRef.current?.zoomTo(next, 250);
+    },
+    [zoom]
+  );
 
   const currentStepIdx = delivery?.status ? (STATUS_TO_INDEX[delivery.status] ?? 0) : -1;
   const formattedUpdated = lastUpdated
@@ -339,26 +332,83 @@ export default function OrderLiveMapScreen() {
         </Pressable>
       </View>
 
-      {/* Map Viewport */}
+      {/* Interactive Native Mapbox Viewport */}
       <View style={styles.mapContainer}>
         {loading ? (
           <View style={styles.centerState}>
             <ActivityIndicator size="large" color="#94C83D" />
             <Text style={styles.stateText}>Loading live rider location...</Text>
           </View>
-        ) : mapUrl ? (
+        ) : mapboxToken && riderCoords ? (
           <>
-            <Animated.View
-              style={[
-                styles.panWrap,
-                { transform: pan.getTranslateTransform() },
-              ]}
-              {...panResponder.panHandlers}
+            <Mapbox.MapView
+              style={styles.fullMap}
+              styleURL={Mapbox.StyleURL.Street}
+              compassEnabled
+              scaleBarEnabled={false}
+              rotateEnabled
+              pitchEnabled
+              zoomEnabled
+              scrollEnabled
             >
-              <Image source={{ uri: mapUrl }} style={styles.fullMap} resizeMode="cover" />
-            </Animated.View>
+              {bounds ? (
+                <Mapbox.Camera
+                  ref={cameraRef}
+                  defaultSettings={{
+                    bounds: {
+                      ne: bounds.ne,
+                      sw: bounds.sw,
+                      paddingTop: 80,
+                      paddingBottom: 80,
+                      paddingLeft: 56,
+                      paddingRight: 56,
+                    },
+                  }}
+                />
+              ) : (
+                <Mapbox.Camera
+                  ref={cameraRef}
+                  defaultSettings={{
+                    centerCoordinate: riderCoords,
+                    zoomLevel: DEFAULT_ZOOM,
+                  }}
+                />
+              )}
 
-            {/* Status & ETA Pill */}
+              {routeGeoJson ? (
+                <Mapbox.ShapeSource id="order-live-route" shape={routeGeoJson}>
+                  <Mapbox.LineLayer
+                    id="order-live-route-line"
+                    style={{
+                      lineColor: '#94C83D',
+                      lineWidth: 5,
+                      lineCap: 'round',
+                      lineJoin: 'round',
+                    }}
+                  />
+                </Mapbox.ShapeSource>
+              ) : null}
+
+              {targetCoords ? (
+                <Mapbox.PointAnnotation id="destination-pin" coordinate={targetCoords}>
+                  <View style={styles.destMarker}>
+                    <Ionicons
+                      name={isPrePickup ? 'storefront' : 'home'}
+                      size={16}
+                      color="#FFFFFF"
+                    />
+                  </View>
+                </Mapbox.PointAnnotation>
+              ) : null}
+
+              <Mapbox.PointAnnotation id="rider-pin" coordinate={riderCoords}>
+                <View style={styles.riderMarker}>
+                  <Ionicons name="bicycle" size={16} color="#141414" />
+                </View>
+              </Mapbox.PointAnnotation>
+            </Mapbox.MapView>
+
+            {/* Status & ETA Pills */}
             <View style={styles.topOverlay}>
               <View style={styles.liveBadge}>
                 <View style={styles.liveDot} />
@@ -382,50 +432,45 @@ export default function OrderLiveMapScreen() {
                 <Text style={styles.legendText}>Rider</Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#141414', borderWidth: 1, borderColor: '#FFFFFF' }]} />
-                <Text style={styles.legendText}>
-                  {isPrePickup ? 'Ikeja Hub' : 'Drop-off'}
-                </Text>
+                <View
+                  style={[
+                    styles.legendDot,
+                    { backgroundColor: '#141414', borderWidth: 1, borderColor: '#FFFFFF' },
+                  ]}
+                />
+                <Text style={styles.legendText}>{isPrePickup ? 'Ikeja Hub' : 'Drop-off'}</Text>
               </View>
             </View>
 
-            {/* Controls: Fit Route / Zoom / Recenter */}
+            {/* Interactive Controls */}
             <View style={styles.zoomControls}>
               <Pressable
-                style={[styles.zoomBtn, fitMode === 'route' && styles.zoomBtnActive]}
-                onPress={() => {
-                  setFitMode('route');
-                  recenter();
-                }}
+                style={styles.zoomBtn}
+                onPress={fitToRoute}
                 accessibilityLabel="Fit full route"
               >
-                <Ionicons
-                  name="git-compare-outline"
-                  size={18}
-                  color={fitMode === 'route' ? '#141414' : '#FFFFFF'}
-                />
+                <Ionicons name="git-compare-outline" size={18} color="#94C83D" />
               </Pressable>
               <Pressable
-                style={[styles.zoomBtn, fitMode === 'rider' && zoom >= MAX_ZOOM && styles.btnDim]}
-                disabled={fitMode === 'rider' && zoom >= MAX_ZOOM}
-                onPress={() => {
-                  setFitMode('rider');
-                  setZoom((z) => Math.min(MAX_ZOOM, z + 1));
-                  recenter();
-                }}
-                accessibilityLabel="Zoom in on rider"
+                style={styles.zoomBtn}
+                onPress={focusOnRider}
+                accessibilityLabel="Focus on rider"
+              >
+                <Ionicons name="locate" size={18} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                style={[styles.zoomBtn, zoom >= MAX_ZOOM && styles.btnDim]}
+                disabled={zoom >= MAX_ZOOM}
+                onPress={() => handleZoom(1)}
+                accessibilityLabel="Zoom in"
               >
                 <Ionicons name="add" size={20} color="#FFFFFF" />
               </Pressable>
               <Pressable
-                style={[styles.zoomBtn, fitMode === 'rider' && zoom <= MIN_ZOOM && styles.btnDim]}
-                disabled={fitMode === 'rider' && zoom <= MIN_ZOOM}
-                onPress={() => {
-                  setFitMode('rider');
-                  setZoom((z) => Math.max(MIN_ZOOM, z - 1));
-                  recenter();
-                }}
-                accessibilityLabel="Zoom out from rider"
+                style={[styles.zoomBtn, zoom <= MIN_ZOOM && styles.btnDim]}
+                disabled={zoom <= MIN_ZOOM}
+                onPress={() => handleZoom(-1)}
+                accessibilityLabel="Zoom out"
               >
                 <Ionicons name="remove" size={20} color="#FFFFFF" />
               </Pressable>
@@ -435,11 +480,11 @@ export default function OrderLiveMapScreen() {
           <View style={styles.centerState}>
             <Ionicons name="location-outline" size={44} color="#94C83D" />
             <Text style={styles.stateTitle}>
-              {hasCoords ? 'Map preview unavailable' : 'Waiting for rider GPS'}
+              {hasCoords ? 'Mapbox token missing' : 'Waiting for rider GPS'}
             </Text>
             <Text style={styles.stateText}>
               {hasCoords
-                ? `Coordinates: ${rider?.currentLat?.toFixed(5)}, ${rider?.currentLng?.toFixed(5)}`
+                ? `Coordinates: ${riderLat.toFixed(5)}, ${riderLng.toFixed(5)}`
                 : 'Your rider’s live location will appear here as soon as GPS updates arrive.'}
             </Text>
           </View>
@@ -469,9 +514,7 @@ export default function OrderLiveMapScreen() {
                       done ? styles.stepDotDone : { backgroundColor: theme.border },
                     ]}
                   >
-                    {done ? (
-                      <Ionicons name="checkmark" size={10} color="#141414" />
-                    ) : null}
+                    {done ? <Ionicons name="checkmark" size={10} color="#141414" /> : null}
                   </View>
                   <Text
                     style={[
@@ -516,9 +559,7 @@ export default function OrderLiveMapScreen() {
           <View style={styles.metaItem}>
             <Ionicons name="navigate-outline" size={14} color={theme.textSecondary} />
             <Text style={[styles.metaText, { color: theme.textSecondary }]}>
-              {hasCoords
-                ? `${rider?.currentLat?.toFixed(4)}, ${rider?.currentLng?.toFixed(4)}`
-                : 'No GPS yet'}
+              {hasCoords ? `${riderLat.toFixed(4)}, ${riderLng.toFixed(4)}` : 'No GPS yet'}
             </Text>
           </View>
           <View style={styles.metaItem}>
@@ -568,13 +609,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  panWrap: {
-    width: '120%',
-    height: '120%',
-    marginLeft: '-10%',
-    marginTop: '-10%',
-  },
-  fullMap: { width: '100%', height: '100%' },
+  fullMap: { flex: 1 },
   centerState: {
     flex: 1,
     alignItems: 'center',
@@ -584,6 +619,34 @@ const styles = StyleSheet.create({
   },
   stateTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   stateText: { color: '#A3A3A3', fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  riderMarker: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#94C83D',
+    borderWidth: 2.5,
+    borderColor: '#141414',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  destMarker: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
   topOverlay: {
     position: 'absolute',
     top: 14,
@@ -642,10 +705,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
-  },
-  zoomBtnActive: {
-    backgroundColor: '#94C83D',
-    borderColor: '#94C83D',
   },
   infoCard: {
     padding: Spacing.lg,

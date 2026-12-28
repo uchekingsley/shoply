@@ -2,7 +2,7 @@
   "expo": {
     "name": "Shoply",
     "slug": "Shoply",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "shoply",
@@ -34,7 +34,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.33.0"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

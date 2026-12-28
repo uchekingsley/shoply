@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: 'Can I pay Cash on Delivery?',
-    a: 'Yes! Cash on Delivery (COD) is available for Lagos and Abuja deliveries, alongside Paystack Card and Bank Transfer.',
+    a: 'Cash on Delivery is currently disabled. All orders are paid securely online via Paystack Card, USSD, or Instant Bank Transfer.',
   },
   {
     q: 'How do I cancel an order?',

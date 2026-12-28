@@ -45,14 +45,8 @@ const PAYMENT_OPTIONS: {
   {
     id: 'transfer',
     title: 'Instant Bank Transfer',
-    subtitle: 'Pay directly via Nigerian bank transfer',
+    subtitle: 'Pay directly via Nigerian bank transfer (Paystack)',
     icon: 'business-outline',
-  },
-  {
-    id: 'cod',
-    title: 'Cash on Delivery (COD)',
-    subtitle: 'Available for Lagos & Abuja deliveries',
-    icon: 'cash-outline',
   },
 ];
 
@@ -112,14 +106,6 @@ export default function CheckoutScreen() {
           paymentMethod,
           promoCode: appliedPromo ?? undefined,
         });
-
-        if (paymentMethod === 'cod') {
-          prependOrder(res.order);
-          clearCart();
-          useCatalogStore.getState().fetchCatalog();
-          router.replace(`/order/${res.order.id}`);
-          return;
-        }
 
         // Card / Bank Transfer -> Initialize Paystack & open secure checkout sheet
         const redirectUrl = Linking.createURL(`/order/${res.order.id}`);

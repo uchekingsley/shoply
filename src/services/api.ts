@@ -264,8 +264,8 @@ export const orderApi = {
   list: (token: string) =>
     apiFetch<{ orders: Order[] }>('/orders', { token }),
 
-  getById: (token: string, id: string) =>
-    apiFetch<{ order: Order }>(`/orders/${id}`, { token }),
+  getById: (token: string, id: string, signal?: AbortSignal) =>
+    apiFetch<{ order: Order }>(`/orders/${id}`, { token, signal }),
 
   getTracking: (token: string, id: string, signal?: AbortSignal) =>
     apiFetch<OrderTrackingInfo>(`/orders/${id}/tracking`, { token, signal }),

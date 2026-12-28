@@ -17,6 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authApi } from '@/services/api';
+import {
+  isValidEmailOrNigerianPhone,
+  isValidOtp,
+  sanitizeOtpInput,
+} from '@/utils/validation';
 
 type Step = 'request' | 'verify' | 'reset';
 
@@ -30,13 +35,18 @@ export default function ForgotPasswordScreen() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
 
-  const handleRequestCode = async () => {
-    if (!identifier.trim()) {
-      Alert.alert('Required', 'Please enter your email or Nigerian phone number.');
+  const handleRequestCode = async (isResend = false) => {
+    if (!identifier.trim() || !isValidEmailOrNigerianPhone(identifier)) {
+      Alert.alert(
+        'Invalid Email or Phone',
+        'Please enter a valid email address or Nigerian phone number (e.g. +2348012345678 or 08012345678).'
+      );
       return;
     }
     setLoading(true);
+    if (isResend) setResending(true);
     try {
       const res = await authApi.forgotPassword(identifier.trim());
       Alert.alert('Reset Code Sent', res.message);
@@ -45,12 +55,13 @@ export default function ForgotPasswordScreen() {
       Alert.alert('Error', err instanceof Error ? err.message : 'Unable to send reset code.');
     } finally {
       setLoading(false);
+      if (isResend) setResending(false);
     }
   };
 
   const handleVerifyCode = async () => {
-    if (code.trim().length < 6) {
-      Alert.alert('Invalid Code', 'Please enter the 6-digit reset code.');
+    if (!isValidOtp(code)) {
+      Alert.alert('Invalid Code', 'Please enter the exact 6-digit numeric reset code.');
       return;
     }
     setLoading(true);
@@ -140,7 +151,11 @@ export default function ForgotPasswordScreen() {
                   placeholderTextColor={theme.textSecondary}
                   autoCapitalize="none"
                 />
-                <Pressable style={styles.primaryBtn} onPress={handleRequestCode} disabled={loading}>
+                <Pressable
+                  style={[styles.primaryBtn, loading && { opacity: 0.65 }]}
+                  onPress={() => handleRequestCode(false)}
+                  disabled={loading}
+                >
                   {loading ? (
                     <ActivityIndicator size="small" color={Palette.brandNavy} />
                   ) : (
@@ -156,21 +171,33 @@ export default function ForgotPasswordScreen() {
                 <TextInput
                   style={[styles.input, { backgroundColor: theme.background, borderColor: theme.border, color: theme.text, letterSpacing: 6, textAlign: 'center', fontSize: 18, fontWeight: '700' }]}
                   value={code}
-                  onChangeText={setCode}
+                  onChangeText={(text) => setCode(sanitizeOtpInput(text))}
                   placeholder="000000"
                   placeholderTextColor={theme.textSecondary}
                   keyboardType="number-pad"
                   maxLength={6}
                 />
-                <Pressable style={styles.primaryBtn} onPress={handleVerifyCode} disabled={loading}>
-                  {loading ? (
+                <Pressable
+                  style={[styles.primaryBtn, loading && { opacity: 0.65 }]}
+                  onPress={handleVerifyCode}
+                  disabled={loading}
+                >
+                  {loading && !resending ? (
                     <ActivityIndicator size="small" color={Palette.brandNavy} />
                   ) : (
                     <Text style={styles.primaryBtnText}>Verify Code</Text>
                   )}
                 </Pressable>
-                <Pressable onPress={handleRequestCode} style={styles.resendBtn}>
-                  <Text style={[styles.resendText, { color: theme.textSecondary }]}>Resend Code</Text>
+                <Pressable
+                  onPress={() => handleRequestCode(true)}
+                  style={[styles.resendBtn, loading && { opacity: 0.65 }]}
+                  disabled={loading}
+                >
+                  {resending ? (
+                    <ActivityIndicator size="small" color={theme.textSecondary} />
+                  ) : (
+                    <Text style={[styles.resendText, { color: theme.textSecondary }]}>Resend Code</Text>
+                  )}
                 </Pressable>
               </>
             )}
@@ -195,7 +222,11 @@ export default function ForgotPasswordScreen() {
                   placeholderTextColor={theme.textSecondary}
                   secureTextEntry
                 />
-                <Pressable style={styles.primaryBtn} onPress={handleResetPassword} disabled={loading}>
+                <Pressable
+                  style={[styles.primaryBtn, loading && { opacity: 0.65 }]}
+                  onPress={handleResetPassword}
+                  disabled={loading}
+                >
                   {loading ? (
                     <ActivityIndicator size="small" color={Palette.brandNavy} />
                   ) : (

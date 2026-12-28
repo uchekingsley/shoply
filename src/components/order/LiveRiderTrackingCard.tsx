@@ -11,7 +11,11 @@ interface LiveRiderTrackingCardProps {
 
 export function LiveRiderTrackingCard({ tracking }: LiveRiderTrackingCardProps) {
   const theme = useTheme();
-  const mapboxToken = (process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN || '').trim();
+  const mapboxToken = (
+    process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ||
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN ||
+    ''
+  ).trim();
 
   if (!tracking?.delivery || !tracking?.rider) {
     return null;

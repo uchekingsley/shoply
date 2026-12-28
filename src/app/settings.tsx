@@ -19,6 +19,11 @@ import { BorderRadius, Palette, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/auth-store';
 import { authApi } from '@/services/api';
+import {
+  isValidEmail,
+  isValidNigerianPhone,
+  sanitizePhoneInput,
+} from '@/utils/validation';
 
 export default function AccountSettingsScreen() {
   const router = useRouter();
@@ -38,12 +43,22 @@ export default function AccountSettingsScreen() {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!firstName.trim() || !lastName.trim()) {
-      Alert.alert('Missing Name', 'Please enter both your first name and last name.');
+    if (firstName.trim().length < 2 || lastName.trim().length < 2) {
+      Alert.alert(
+        'Invalid Name',
+        'Please enter a valid first name and last name (at least 2 characters each).'
+      );
       return;
     }
-    if (!email.trim()) {
-      Alert.alert('Missing Email', 'Please enter your email address.');
+    if (!email.trim() || !isValidEmail(email)) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+    if (phoneNumber.trim() && !isValidNigerianPhone(phoneNumber)) {
+      Alert.alert(
+        'Invalid Phone Number',
+        'Please enter a valid Nigerian phone number (e.g. +2348012345678 or 08012345678).'
+      );
       return;
     }
     if (!accessToken) {
@@ -152,7 +167,7 @@ export default function AccountSettingsScreen() {
               <TextInput
                 style={[styles.input, { backgroundColor: theme.background, borderColor: theme.border, color: theme.text }]}
                 value={phoneNumber}
-                onChangeText={setPhoneNumber}
+                onChangeText={(text) => setPhoneNumber(sanitizePhoneInput(text))}
                 placeholder="+234 801 234 5678"
                 placeholderTextColor={theme.textSecondary}
                 keyboardType="phone-pad"

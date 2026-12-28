@@ -183,7 +183,10 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        <LiveRiderTrackingCard tracking={tracking} />
+        <LiveRiderTrackingCard
+          tracking={tracking}
+          onOpenFullMap={() => router.push(`/order/${order.id}/map` as any)}
+        />
 
         {/* Status Banner */}
         <View

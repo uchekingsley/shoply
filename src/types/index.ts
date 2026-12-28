@@ -151,6 +151,10 @@ export interface Order {
   deliveryFee: number;
   total: number;
   promoCode?: string;
+  returnReason?: string | null;
+  returnNote?: string | null;
+  returnPhotos?: string[];
+  returnRequestedAt?: string | null;
 }
 
 export interface OrderTrackingInfo {

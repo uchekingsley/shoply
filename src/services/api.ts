@@ -290,6 +290,27 @@ export const orderApi = {
       method: 'PATCH',
       token,
     }),
+
+  getReturnUploadUrl: (token: string, id: string, contentType: string = 'image/jpeg') =>
+    apiFetch<{ bucket: string; path: string; uploadUrl: string; token: string; contentType: string }>(
+      `/orders/${id}/return/upload-url`,
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ contentType }),
+      }
+    ),
+
+  requestReturn: (
+    token: string,
+    id: string,
+    payload: { reason: string; note?: string; photoPaths?: string[] }
+  ) =>
+    apiFetch<{ order: Order }>(`/orders/${id}/return`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const paymentApi = {

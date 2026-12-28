@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -48,6 +49,8 @@ export default function AddressesScreen() {
   const [streetAddress, setStreetAddress] = useState('');
   const [landmark, setLandmark] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [busyAddressId, setBusyAddressId] = useState<string | null>(null);
 
   const resetForm = () => {
     setFullName('');
@@ -60,6 +63,7 @@ export default function AddressesScreen() {
   };
 
   const handleSaveAddress = async () => {
+    if (isSaving) return;
     setFormError(null);
     if (!fullName.trim()) {
       setFormError('Recipient full name is required.');
@@ -78,6 +82,7 @@ export default function AddressesScreen() {
       return;
     }
 
+    setIsSaving(true);
     try {
       const created = await addAddress({
         fullName: fullName.trim(),
@@ -94,19 +99,26 @@ export default function AddressesScreen() {
       setShowAddForm(false);
     } catch (err: any) {
       setFormError(err?.message || 'Failed to save address.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleSetDefault = async (addr: DeliveryAddress) => {
+    if (busyAddressId) return;
+    setBusyAddressId(addr.id);
     try {
       await setDefaultAddress(addr.id);
       setSelectedAddress({ ...addr, isDefault: true });
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Could not update default address.');
+    } finally {
+      setBusyAddressId(null);
     }
   };
 
   const handleDelete = (addr: DeliveryAddress) => {
+    if (busyAddressId) return;
     if (addresses.length <= 1) {
       Alert.alert('Cannot Remove', 'You must keep at least one delivery address.');
       return;
@@ -120,6 +132,7 @@ export default function AddressesScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            setBusyAddressId(addr.id);
             try {
               await deleteAddress(addr.id);
               const remaining = useAuthStore.getState().addresses;
@@ -127,6 +140,8 @@ export default function AddressesScreen() {
               if (nextDefault) setSelectedAddress(nextDefault);
             } catch (err: any) {
               Alert.alert('Error', err?.message || 'Could not delete address.');
+            } finally {
+              setBusyAddressId(null);
             }
           },
         },
@@ -268,6 +283,8 @@ export default function AddressesScreen() {
                 title="Save & Set as Default"
                 variant="primary"
                 size="standard"
+                loading={isSaving}
+                disabled={isSaving}
                 onPress={handleSaveAddress}
               />
             </View>
@@ -280,6 +297,8 @@ export default function AddressesScreen() {
 
           {addresses.map((addr) => {
             const { fee } = calculateDeliveryFee(addr);
+            const isBusy = busyAddressId === addr.id;
+            const anyBusy = busyAddressId !== null;
             return (
               <View
                 key={addr.id}
@@ -299,8 +318,16 @@ export default function AddressesScreen() {
                   {addr.isDefault ? (
                     <StatusBadge label="Default" variant="warning" size="sm" />
                   ) : (
-                    <Pressable onPress={() => handleSetDefault(addr)}>
-                      <Text style={styles.setDefaultText}>Set Default</Text>
+                    <Pressable
+                      onPress={() => handleSetDefault(addr)}
+                      disabled={anyBusy}
+                      style={anyBusy && { opacity: 0.5 }}
+                    >
+                      {isBusy ? (
+                        <ActivityIndicator size="small" color={Palette.actionOrange} />
+                      ) : (
+                        <Text style={styles.setDefaultText}>Set Default</Text>
+                      )}
                     </Pressable>
                   )}
                 </View>
@@ -325,9 +352,15 @@ export default function AddressesScreen() {
                   </Text>
                   <Pressable
                     onPress={() => handleDelete(addr)}
+                    disabled={anyBusy}
+                    style={anyBusy && { opacity: 0.5 }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Ionicons name="trash-outline" size={18} color={Palette.errorRed} />
+                    {isBusy ? (
+                      <ActivityIndicator size="small" color={Palette.errorRed} />
+                    ) : (
+                      <Ionicons name="trash-outline" size={18} color={Palette.errorRed} />
+                    )}
                   </Pressable>
                 </View>
               </View>

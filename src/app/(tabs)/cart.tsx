@@ -41,6 +41,7 @@ export default function CartScreen() {
     [items, discountPercent, selectedAddress, appliedPromo]
   );
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const [validatingPromo, setValidatingPromo] = useState(false);
 
   const handleCheckoutPress = () => {
     if (!isAuthenticated) {
@@ -99,8 +100,13 @@ export default function CartScreen() {
           {/* 2. Promo Code Input */}
           <CartPromoCode
             appliedPromo={appliedPromo}
+            loading={validatingPromo}
             onApplyPromo={(code) => {
-              cartApi.validatePromo(code, summary.subtotal).catch(() => {});
+              setValidatingPromo(true);
+              cartApi
+                .validatePromo(code, summary.subtotal)
+                .catch(() => {})
+                .finally(() => setValidatingPromo(false));
               return applyPromoCode(code);
             }}
             onRemovePromo={removePromoCode}

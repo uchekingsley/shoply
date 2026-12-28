@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StatusBar,
@@ -47,6 +48,7 @@ export default function NotificationsScreen() {
   const theme = useTheme();
   const accessToken = useAuthStore((state) => state.accessToken);
   const [notifs, setNotifs] = useState(INITIAL_NOTIFS);
+  const [markingAll, setMarkingAll] = useState(false);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -74,10 +76,17 @@ export default function NotificationsScreen() {
       .catch(() => {});
   }, [accessToken]);
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
+    if (markingAll) return;
     setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
-    if (accessToken) {
-      notificationApi.markAllRead(accessToken).catch(() => {});
+    if (!accessToken) return;
+    setMarkingAll(true);
+    try {
+      await notificationApi.markAllRead(accessToken);
+    } catch {
+      // Non-fatal: optimistic UI remains updated
+    } finally {
+      setMarkingAll(false);
     }
   };
 
@@ -93,8 +102,16 @@ export default function NotificationsScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: theme.text }]}>Notifications</Text>
-        <Pressable onPress={markAllRead}>
-          <Text style={styles.readAllText}>Read all</Text>
+        <Pressable
+          onPress={markAllRead}
+          disabled={markingAll}
+          style={markingAll && { opacity: 0.65 }}
+        >
+          {markingAll ? (
+            <ActivityIndicator size="small" color={Palette.actionOrange} />
+          ) : (
+            <Text style={styles.readAllText}>Read all</Text>
+          )}
         </Pressable>
       </View>
 

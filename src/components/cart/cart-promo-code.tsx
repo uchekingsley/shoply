@@ -8,12 +8,14 @@ export interface CartPromoCodeProps {
   appliedPromo: string | null;
   onApplyPromo: (code: string) => { success: boolean; message: string };
   onRemovePromo: () => void;
+  loading?: boolean;
 }
 
 export function CartPromoCode({
   appliedPromo,
   onApplyPromo,
   onRemovePromo,
+  loading = false,
 }: CartPromoCodeProps) {
   const theme = useTheme();
   const [promoInput, setPromoInput] = useState('');
@@ -23,7 +25,7 @@ export function CartPromoCode({
   } | null>(null);
 
   const handleApply = () => {
-    if (!promoInput.trim()) return;
+    if (!promoInput.trim() || loading) return;
     const res = onApplyPromo(promoInput);
     setFeedback(res);
     if (res.success) {
@@ -67,6 +69,8 @@ export function CartPromoCode({
             variant="secondary"
             size="compact"
             onPress={handleApply}
+            loading={loading}
+            disabled={loading}
             style={styles.applyBtn}
           />
         </View>

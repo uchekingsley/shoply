@@ -147,35 +147,41 @@ export default function AuthScreen() {
 
     if (isSignUp) {
       setLoading(true);
-      const res = await register({
-        fullName: `${firstName.trim()} ${lastName.trim()}`,
-        email: email.trim() || undefined,
-        phoneNumber: phoneNumber.trim() || undefined,
-        password,
-      });
-      setLoading(false);
+      try {
+        const res = await register({
+          fullName: `${firstName.trim()} ${lastName.trim()}`,
+          email: email.trim() || undefined,
+          phoneNumber: phoneNumber.trim() || undefined,
+          password,
+        });
 
-      if (!res.success) {
-        setErrorMessage(res.message);
-        return;
+        if (!res.success) {
+          setErrorMessage(res.message);
+          return;
+        }
+
+        await syncGuestCart(res.token);
+        completeOnboarding();
+        router.replace('/(tabs)');
+      } finally {
+        setLoading(false);
       }
-
-      await syncGuestCart(res.token);
-      completeOnboarding();
-      router.replace('/(tabs)');
     } else {
       setLoading(true);
-      const res = await login(identifier.trim(), password);
-      setLoading(false);
+      try {
+        const res = await login(identifier.trim(), password);
 
-      if (!res.success) {
-        setErrorMessage(res.message);
-        return;
+        if (!res.success) {
+          setErrorMessage(res.message);
+          return;
+        }
+
+        await syncGuestCart(res.token);
+        completeOnboarding();
+        router.replace('/(tabs)');
+      } finally {
+        setLoading(false);
       }
-
-      await syncGuestCart(res.token);
-      completeOnboarding();
-      router.replace('/(tabs)');
     }
   };
 

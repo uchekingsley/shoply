@@ -50,6 +50,7 @@ export default function OrderDetailScreen() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const order = id ? getOrderById(id) : undefined;
   const [tracking, setTracking] = useState<OrderTrackingInfo | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (!accessToken || !order?.id) return;
@@ -362,7 +363,10 @@ export default function OrderDetailScreen() {
           <AppButton
             title="Cancel Order"
             variant="secondary"
+            loading={isCancelling}
+            disabled={isCancelling}
             onPress={() => {
+              if (isCancelling) return;
               const accessToken = useAuthStore.getState().accessToken;
               if (!accessToken) {
                 Alert.alert('Sign In Required', 'Please sign in to cancel this order.');
@@ -377,6 +381,7 @@ export default function OrderDetailScreen() {
                     text: 'Cancel Order',
                     style: 'destructive',
                     onPress: async () => {
+                      setIsCancelling(true);
                       try {
                         const res = await orderApi.cancel(accessToken, order.id);
                         useOrderStore.getState().prependOrder(res.order);
@@ -385,6 +390,8 @@ export default function OrderDetailScreen() {
                         const msg =
                           err instanceof Error ? err.message : 'Unable to cancel order.';
                         Alert.alert('Error', msg);
+                      } finally {
+                        setIsCancelling(false);
                       }
                     },
                   },

@@ -359,7 +359,10 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        {order.status === 'Processing' && (
+        {order.status === 'Processing' &&
+          !['assigned', 'accepted', 'picked_up', 'in_transit'].includes(
+            tracking?.delivery?.status || ''
+          ) && (
           <AppButton
             title="Cancel Order"
             variant="secondary"

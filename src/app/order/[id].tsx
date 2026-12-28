@@ -406,6 +406,45 @@ export default function OrderDetailScreen() {
             }}
           />
         )}
+
+        {order.status === 'Delivered' && (
+          <AppButton
+            title="Request Return / Report Issue"
+            variant="secondary"
+            onPress={() => router.push(`/order/${order.id}/return` as any)}
+          />
+        )}
+
+        {order.status === 'Return Requested' && (
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: '#FFFBEB',
+                borderColor: '#FCD34D',
+                gap: Spacing.xs,
+              },
+            ]}
+          >
+            <Text style={[styles.cardTitle, { color: '#78350F' }]}>
+              Return Request Submitted
+            </Text>
+            <Text style={{ fontSize: 13, color: '#92400E', fontWeight: '600' }}>
+              Reason: {order.returnReason || 'Pending review'}
+            </Text>
+            {order.returnNote ? (
+              <Text style={{ fontSize: 13, color: '#78350F' }}>{order.returnNote}</Text>
+            ) : null}
+            {(order.returnPhotos?.length ?? 0) > 0 ? (
+              <Text style={{ fontSize: 12, color: '#92400E' }}>
+                {order.returnPhotos?.length} evidence photo(s) attached
+              </Text>
+            ) : null}
+            <Text style={{ fontSize: 12, color: '#92400E', marginTop: 2 }}>
+              Our team will review your request and arrange pickup or refund.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

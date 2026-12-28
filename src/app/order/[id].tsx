@@ -122,6 +122,27 @@ export default function OrderDetailScreen() {
     );
   }
 
+  const deliveryStatus = tracking?.delivery?.status;
+  const effectiveTimelineStep =
+    order.status === 'Cancelled'
+      ? order.timelineStep
+      : deliveryStatus === 'delivered'
+        ? 4
+        : deliveryStatus === 'picked_up' || deliveryStatus === 'in_transit'
+          ? Math.max(order.timelineStep, 3)
+          : order.timelineStep;
+
+  const effectiveStatus: Order['status'] =
+    order.status === 'Cancelled'
+      ? order.status
+      : deliveryStatus === 'delivered'
+        ? 'Delivered'
+        : deliveryStatus === 'picked_up' || deliveryStatus === 'in_transit'
+          ? order.status === 'Delivered' || order.status === 'Return Requested'
+            ? order.status
+            : 'In Transit'
+          : order.status;
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <StatusBar
@@ -159,8 +180,8 @@ export default function OrderDetailScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: '#A3A3A3', fontSize: 12, fontWeight: '600' }}>{order.id}</Text>
             <StatusBadge
-              label={order.status}
-              variant={getStatusVariant(order.status)}
+              label={effectiveStatus}
+              variant={getStatusVariant(effectiveStatus)}
               size="sm"
             />
           </View>
@@ -175,8 +196,8 @@ export default function OrderDetailScreen() {
             <View
               style={{
                 height: '100%',
-                width: `${order.status === 'Cancelled' ? 0 : (order.timelineStep / 4) * 100}%`,
-                backgroundColor: order.status === 'Cancelled' ? Palette.errorRed : Palette.actionOrange,
+                width: `${effectiveStatus === 'Cancelled' ? 0 : (effectiveTimelineStep / 4) * 100}%`,
+                backgroundColor: effectiveStatus === 'Cancelled' ? Palette.errorRed : Palette.actionOrange,
                 borderRadius: 3,
               }}
             />
@@ -198,16 +219,20 @@ export default function OrderDetailScreen() {
           <View style={styles.statusHeader}>
             <Text style={[styles.cardTitle, { color: theme.text }]}>Delivery Timeline</Text>
             <StatusBadge
-              label={order.status}
-              variant={getStatusVariant(order.status)}
+              label={effectiveStatus}
+              variant={getStatusVariant(effectiveStatus)}
               size="sm"
             />
           </View>
 
           <View style={styles.timeline}>
             {TIMELINE_STEPS.map((item, idx) => {
-              const isCompleted = order.status !== 'Cancelled' && item.step <= order.timelineStep;
+              const isCompleted = effectiveStatus !== 'Cancelled' && item.step <= effectiveTimelineStep;
               const isLast = idx === TIMELINE_STEPS.length - 1;
+              const stepDesc =
+                item.step === 3 && deliveryStatus === 'picked_up'
+                  ? 'Picked up by courier and en route to your address'
+                  : item.desc;
               return (
                 <View key={item.step} style={styles.timelineRow}>
                   <View style={styles.timelineTrack}>
@@ -236,7 +261,7 @@ export default function OrderDetailScreen() {
                           styles.stepLine,
                           {
                             backgroundColor:
-                              item.step < order.timelineStep
+                              item.step < effectiveTimelineStep
                                 ? Palette.actionOrange
                                 : theme.border,
                           },
@@ -258,7 +283,7 @@ export default function OrderDetailScreen() {
                       {item.label}
                     </Text>
                     <Text style={[styles.stepDesc, { color: theme.textSecondary }]}>
-                      {item.desc}
+                      {stepDesc}
                     </Text>
                   </View>
                 </View>

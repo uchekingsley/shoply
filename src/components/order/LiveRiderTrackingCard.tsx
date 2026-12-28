@@ -7,9 +7,13 @@ import type { OrderTrackingInfo } from '@/types';
 
 interface LiveRiderTrackingCardProps {
   tracking: OrderTrackingInfo | null;
+  onOpenFullMap?: () => void;
 }
 
-export function LiveRiderTrackingCard({ tracking }: LiveRiderTrackingCardProps) {
+export function LiveRiderTrackingCard({
+  tracking,
+  onOpenFullMap,
+}: LiveRiderTrackingCardProps) {
   const theme = useTheme();
   const mapboxToken = (
     process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ||
@@ -71,19 +75,41 @@ export function LiveRiderTrackingCard({ tracking }: LiveRiderTrackingCardProps) 
       </View>
 
       {mapUrl ? (
-        <View style={styles.mapWrap}>
+        <Pressable
+          style={styles.mapWrap}
+          onPress={onOpenFullMap}
+          disabled={!onOpenFullMap}
+          accessibilityLabel="Open full live rider map"
+        >
           <Image source={{ uri: mapUrl }} style={styles.mapImage} resizeMode="cover" />
           <View style={styles.mapBadge}>
             <Text style={styles.mapBadgeText}>LIVE RIDER GPS • MAPBOX</Text>
           </View>
-        </View>
+          {onOpenFullMap ? (
+            <View style={styles.expandBadge}>
+              <Ionicons name="expand-outline" size={12} color="#141414" />
+              <Text style={styles.expandBadgeText}>Full Map</Text>
+            </View>
+          ) : null}
+        </Pressable>
       ) : hasCoords ? (
-        <View style={styles.telemetryBox}>
+        <Pressable
+          style={styles.telemetryBox}
+          onPress={onOpenFullMap}
+          disabled={!onOpenFullMap}
+          accessibilityLabel="Open full live rider map"
+        >
           <Ionicons name="location" size={16} color="#94C83D" />
-          <Text style={styles.telemetryText}>
+          <Text style={[styles.telemetryText, { flex: 1 }]}>
             Live GPS: {rider.currentLat?.toFixed(4)}, {rider.currentLng?.toFixed(4)}
           </Text>
-        </View>
+          {onOpenFullMap ? (
+            <View style={styles.expandInline}>
+              <Text style={styles.expandInlineText}>View Map</Text>
+              <Ionicons name="chevron-forward" size={14} color="#94C83D" />
+            </View>
+          ) : null}
+        </Pressable>
       ) : null}
     </View>
   );
@@ -166,6 +192,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   mapBadgeText: { color: '#94C83D', fontSize: 10, fontWeight: '800' },
+  expandBadge: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    backgroundColor: '#94C83D',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  expandBadgeText: { color: '#141414', fontSize: 10, fontWeight: '800' },
   telemetryBox: {
     backgroundColor: '#141414',
     borderRadius: BorderRadius.md,
@@ -175,5 +214,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   telemetryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  expandInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  expandInlineText: { color: '#94C83D', fontSize: 11, fontWeight: '700' },
 });
 

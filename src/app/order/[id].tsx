@@ -183,7 +183,10 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        <LiveRiderTrackingCard tracking={tracking} />
+        <LiveRiderTrackingCard
+          tracking={tracking}
+          onOpenFullMap={() => router.push(`/order/${order.id}/map` as any)}
+        />
 
         {/* Status Banner */}
         <View
@@ -359,7 +362,10 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        {order.status === 'Processing' && (
+        {order.status === 'Processing' &&
+          !['assigned', 'accepted', 'picked_up', 'in_transit'].includes(
+            tracking?.delivery?.status || ''
+          ) && (
           <AppButton
             title="Cancel Order"
             variant="secondary"

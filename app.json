@@ -40,7 +40,8 @@
         {
           "RNMapboxMapsVersion": "11.33.0"
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,

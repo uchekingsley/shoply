@@ -19,9 +19,11 @@ export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.trim() || DEFAULT_BASE_URL;
 
 let unauthorizedHandler: (() => void) | null = null;
+let handlingUnauthorized = false;
 
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   unauthorizedHandler = handler;
+  handlingUnauthorized = false;
 }
 
 export class ApiError extends Error {
@@ -74,8 +76,15 @@ async function apiFetch<T>(
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      if (response.status === 401 && token && unauthorizedHandler) {
-        unauthorizedHandler();
+      if (response.status === 401 && token && unauthorizedHandler && !handlingUnauthorized) {
+        handlingUnauthorized = true;
+        try {
+          unauthorizedHandler();
+        } finally {
+          queueMicrotask(() => {
+            handlingUnauthorized = false;
+          });
+        }
       }
       throw new ApiError(
         data?.error || 'Something went wrong. Please try again.',

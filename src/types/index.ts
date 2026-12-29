@@ -165,6 +165,8 @@ export interface OrderTrackingInfo {
     id: string;
     status: string;
     deliveryPin?: string | null;
+    stopsAhead?: number;
+    activeStopsCount?: number;
     assignedAt: string;
     deliveredAt?: string | null;
   } | null;

@@ -74,6 +74,16 @@ export function LiveRiderTrackingCard({
         ) : null}
       </View>
 
+      {typeof delivery.stopsAhead === 'number' && delivery.stopsAhead > 0 ? (
+        <View style={styles.stopsAheadBox}>
+          <Ionicons name="navigate-outline" size={14} color="#92400E" />
+          <Text style={styles.stopsAheadText}>
+            Your rider is completing {delivery.stopsAhead} nearby{' '}
+            {delivery.stopsAhead === 1 ? 'delivery' : 'deliveries'} before yours.
+          </Text>
+        </View>
+      ) : null}
+
       {mapUrl ? (
         <Pressable
           style={styles.mapWrap}
@@ -220,5 +230,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   expandInlineText: { color: '#94C83D', fontSize: 11, fontWeight: '700' },
+  stopsAheadBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FCD34D',
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  stopsAheadText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#92400E',
+  },
 });
 

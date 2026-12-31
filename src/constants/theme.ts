@@ -43,7 +43,18 @@ export const Palette = {
 
   navyBgLight: '#F4F4F4',
   navyBgDark: '#232621',
+
+  // Common UI Accents & Neutrals
+  black: '#000000',
+  starGold: '#FFB800',
+  warningAmberBg: '#FEF3C7',
+  warningAmberBorder: '#FCD34D',
+  warningAmberText: '#92400E',
+  mutedGrayText: '#D1D5DB',
+  linkBlue: '#3c87f7',
 } as const;
+
+export const AppColors = Palette;
 
 export const Colors = {
   light: {

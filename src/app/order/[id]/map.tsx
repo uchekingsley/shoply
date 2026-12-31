@@ -299,7 +299,7 @@ export default function OrderLiveMapScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#141414" />
+      <StatusBar barStyle="light-content" backgroundColor={Palette.brandNavy} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -309,7 +309,7 @@ export default function OrderLiveMapScreen() {
           style={styles.headerBtn}
           accessibilityLabel="Back to order"
         >
-          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={20} color={Palette.white} />
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Live Rider Map</Text>
@@ -325,9 +325,9 @@ export default function OrderLiveMapScreen() {
           accessibilityLabel="Refresh live location"
         >
           {refreshing ? (
-            <ActivityIndicator size="small" color="#94C83D" />
+            <ActivityIndicator size="small" color={Palette.actionOrange} />
           ) : (
-            <Ionicons name="refresh" size={18} color="#94C83D" />
+            <Ionicons name="refresh" size={18} color={Palette.actionOrange} />
           )}
         </Pressable>
       </View>
@@ -336,7 +336,7 @@ export default function OrderLiveMapScreen() {
       <View style={styles.mapContainer}>
         {loading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color="#94C83D" />
+            <ActivityIndicator size="large" color={Palette.actionOrange} />
             <Text style={styles.stateText}>Loading live rider location...</Text>
           </View>
         ) : mapboxToken && riderCoords ? (
@@ -380,7 +380,7 @@ export default function OrderLiveMapScreen() {
                   <Mapbox.LineLayer
                     id="order-live-route-line"
                     style={{
-                      lineColor: '#94C83D',
+                      lineColor: Palette.actionOrange,
                       lineWidth: 5,
                       lineCap: 'round',
                       lineJoin: 'round',
@@ -395,7 +395,7 @@ export default function OrderLiveMapScreen() {
                     <Ionicons
                       name={isPrePickup ? 'storefront' : 'home'}
                       size={16}
-                      color="#FFFFFF"
+                      color={Palette.white}
                     />
                   </View>
                 </Mapbox.PointAnnotation>
@@ -403,7 +403,7 @@ export default function OrderLiveMapScreen() {
 
               <Mapbox.PointAnnotation id="rider-pin" coordinate={riderCoords}>
                 <View style={styles.riderMarker}>
-                  <Ionicons name="bicycle" size={16} color="#141414" />
+                  <Ionicons name="bicycle" size={16} color={Palette.brandNavy} />
                 </View>
               </Mapbox.PointAnnotation>
             </Mapbox.MapView>
@@ -428,14 +428,14 @@ export default function OrderLiveMapScreen() {
             {/* Map Legend */}
             <View style={styles.legend}>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#94C83D' }]} />
+                <View style={[styles.legendDot, { backgroundColor: Palette.actionOrange }]} />
                 <Text style={styles.legendText}>Rider</Text>
               </View>
               <View style={styles.legendItem}>
                 <View
                   style={[
                     styles.legendDot,
-                    { backgroundColor: '#141414', borderWidth: 1, borderColor: '#FFFFFF' },
+                    { backgroundColor: Palette.brandNavy, borderWidth: 1, borderColor: Palette.white },
                   ]}
                 />
                 <Text style={styles.legendText}>{isPrePickup ? 'Ikeja Hub' : 'Drop-off'}</Text>
@@ -449,14 +449,14 @@ export default function OrderLiveMapScreen() {
                 onPress={fitToRoute}
                 accessibilityLabel="Fit full route"
               >
-                <Ionicons name="git-compare-outline" size={18} color="#94C83D" />
+                <Ionicons name="git-compare-outline" size={18} color={Palette.actionOrange} />
               </Pressable>
               <Pressable
                 style={styles.zoomBtn}
                 onPress={focusOnRider}
                 accessibilityLabel="Focus on rider"
               >
-                <Ionicons name="locate" size={18} color="#FFFFFF" />
+                <Ionicons name="locate" size={18} color={Palette.white} />
               </Pressable>
               <Pressable
                 style={[styles.zoomBtn, zoom >= MAX_ZOOM && styles.btnDim]}
@@ -464,7 +464,7 @@ export default function OrderLiveMapScreen() {
                 onPress={() => handleZoom(1)}
                 accessibilityLabel="Zoom in"
               >
-                <Ionicons name="add" size={20} color="#FFFFFF" />
+                <Ionicons name="add" size={20} color={Palette.white} />
               </Pressable>
               <Pressable
                 style={[styles.zoomBtn, zoom <= MIN_ZOOM && styles.btnDim]}
@@ -472,13 +472,13 @@ export default function OrderLiveMapScreen() {
                 onPress={() => handleZoom(-1)}
                 accessibilityLabel="Zoom out"
               >
-                <Ionicons name="remove" size={20} color="#FFFFFF" />
+                <Ionicons name="remove" size={20} color={Palette.white} />
               </Pressable>
             </View>
           </>
         ) : (
           <View style={styles.centerState}>
-            <Ionicons name="location-outline" size={44} color="#94C83D" />
+            <Ionicons name="location-outline" size={44} color={Palette.actionOrange} />
             <Text style={styles.stateTitle}>
               {hasCoords ? 'Mapbox token missing' : 'Waiting for rider GPS'}
             </Text>
@@ -514,7 +514,7 @@ export default function OrderLiveMapScreen() {
                       done ? styles.stepDotDone : { backgroundColor: theme.border },
                     ]}
                   >
-                    {done ? <Ionicons name="checkmark" size={10} color="#141414" /> : null}
+                    {done ? <Ionicons name="checkmark" size={10} color={Palette.brandNavy} /> : null}
                   </View>
                   <Text
                     style={[
@@ -530,7 +530,7 @@ export default function OrderLiveMapScreen() {
                   <View
                     style={[
                       styles.stepLine,
-                      { backgroundColor: idx < currentStepIdx ? '#94C83D' : theme.border },
+                      { backgroundColor: idx < currentStepIdx ? Palette.actionOrange : theme.border },
                     ]}
                   />
                 ) : null}
@@ -541,7 +541,7 @@ export default function OrderLiveMapScreen() {
 
         <View style={styles.riderRow}>
           <View style={styles.avatar}>
-            <Ionicons name="bicycle" size={22} color="#94C83D" />
+            <Ionicons name="bicycle" size={22} color={Palette.actionOrange} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.riderName, { color: theme.text }]}>
@@ -584,7 +584,7 @@ export default function OrderLiveMapScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: {
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     flexDirection: 'row',
@@ -601,11 +601,11 @@ const styles = StyleSheet.create({
   },
   btnDim: { opacity: 0.5 },
   headerCenter: { flex: 1 },
-  headerTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  headerSub: { color: '#A3A3A3', fontSize: 11, marginTop: 1 },
+  headerTitle: { color: Palette.white, fontSize: 16, fontWeight: '800' },
+  headerSub: { color: Palette.secondaryTextDark, fontSize: 11, marginTop: 1 },
   mapContainer: {
     flex: 1,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -617,18 +617,18 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     gap: 10,
   },
-  stateTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  stateText: { color: '#A3A3A3', fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  stateTitle: { color: Palette.white, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  stateText: { color: Palette.secondaryTextDark, fontSize: 13, textAlign: 'center', lineHeight: 18 },
   riderMarker: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#94C83D',
+    backgroundColor: Palette.actionOrange,
     borderWidth: 2.5,
-    borderColor: '#141414',
+    borderColor: Palette.brandNavy,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: Palette.black,
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 4,
@@ -637,12 +637,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: Palette.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: Palette.black,
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 4,
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   liveBadge: {
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: BorderRadius.full ?? 999,
@@ -666,15 +666,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#94C83D' },
-  liveBadgeText: { color: '#94C83D', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Palette.actionOrange },
+  liveBadgeText: { color: Palette.actionOrange, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   etaBadge: {
-    backgroundColor: '#94C83D',
+    backgroundColor: Palette.actionOrange,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: BorderRadius.full ?? 999,
   },
-  etaBadgeText: { color: '#141414', fontSize: 11, fontWeight: '800' },
+  etaBadgeText: { color: Palette.brandNavy, fontSize: 11, fontWeight: '800' },
   legend: {
     position: 'absolute',
     bottom: 16,
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  legendText: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
+  legendText: { color: Palette.white, fontSize: 11, fontWeight: '600' },
   zoomControls: {
     position: 'absolute',
     right: 14,
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepDotDone: {
-    backgroundColor: '#94C83D',
+    backgroundColor: Palette.actionOrange,
   },
   stepLabel: {
     fontSize: 9,
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 12, fontWeight: '600' },
   pinBar: {
     marginTop: 4,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     borderRadius: BorderRadius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -782,6 +782,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  pinLabel: { color: '#94C83D', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-  pinValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 4 },
+  pinLabel: { color: Palette.actionOrange, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  pinValue: { color: Palette.white, fontSize: 18, fontWeight: '900', letterSpacing: 4 },
 });

@@ -57,7 +57,7 @@ export function LiveRiderTrackingCard({
 
       <View style={styles.riderRow}>
         <View style={styles.avatar}>
-          <Ionicons name="bicycle" size={20} color="#94C83D" />
+          <Ionicons name="bicycle" size={20} color={Palette.actionOrange} />
         </View>
         <View style={styles.riderInfo}>
           <Text style={[styles.riderName, { color: theme.text }]}>{rider.fullName}</Text>
@@ -68,7 +68,7 @@ export function LiveRiderTrackingCard({
         </View>
         {rider.phoneNumber ? (
           <Pressable style={styles.callBtn} onPress={handleCallRider}>
-            <Ionicons name="call" size={16} color="#141414" />
+            <Ionicons name="call" size={16} color={Palette.brandNavy} />
             <Text style={styles.callText}>Call</Text>
           </Pressable>
         ) : null}
@@ -76,7 +76,7 @@ export function LiveRiderTrackingCard({
 
       {typeof delivery.stopsAhead === 'number' && delivery.stopsAhead > 0 ? (
         <View style={styles.stopsAheadBox}>
-          <Ionicons name="navigate-outline" size={14} color="#92400E" />
+          <Ionicons name="navigate-outline" size={14} color={Palette.warningAmberText} />
           <Text style={styles.stopsAheadText}>
             Your rider is completing {delivery.stopsAhead} nearby{' '}
             {delivery.stopsAhead === 1 ? 'delivery' : 'deliveries'} before yours.
@@ -97,7 +97,7 @@ export function LiveRiderTrackingCard({
           </View>
           {onOpenFullMap ? (
             <View style={styles.expandBadge}>
-              <Ionicons name="expand-outline" size={12} color="#141414" />
+              <Ionicons name="expand-outline" size={12} color={Palette.brandNavy} />
               <Text style={styles.expandBadgeText}>Full Map</Text>
             </View>
           ) : null}
@@ -109,14 +109,14 @@ export function LiveRiderTrackingCard({
           disabled={!onOpenFullMap}
           accessibilityLabel="Open full live rider map"
         >
-          <Ionicons name="location" size={16} color="#94C83D" />
+          <Ionicons name="location" size={16} color={Palette.actionOrange} />
           <Text style={[styles.telemetryText, { flex: 1 }]}>
             Live GPS: {rider.currentLat?.toFixed(4)}, {rider.currentLng?.toFixed(4)}
           </Text>
           {onOpenFullMap ? (
             <View style={styles.expandInline}>
               <Text style={styles.expandInlineText}>View Map</Text>
-              <Ionicons name="chevron-forward" size={14} color="#94C83D" />
+              <Ionicons name="chevron-forward" size={14} color={Palette.actionOrange} />
             </View>
           ) : null}
         </Pressable>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   pinBox: {
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     flexDirection: 'row',
@@ -142,19 +142,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   pinLabel: {
-    color: '#94C83D',
+    color: Palette.actionOrange,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.6,
   },
   pinHint: {
-    color: '#D1D5DB',
+    color: Palette.mutedGrayText,
     fontSize: 11,
     marginTop: 2,
     maxWidth: 190,
   },
   pinCode: {
-    color: '#FFFFFF',
+    color: Palette.white,
     fontSize: 24,
     fontWeight: '900',
     letterSpacing: 4,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   riderName: { fontSize: 15, fontWeight: '700' },
   riderMeta: { fontSize: 12, textTransform: 'capitalize', marginTop: 2 },
   callBtn: {
-    backgroundColor: '#94C83D',
+    backgroundColor: Palette.actionOrange,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: BorderRadius.full ?? 999,
@@ -196,17 +196,17 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     left: 10,
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  mapBadgeText: { color: '#94C83D', fontSize: 10, fontWeight: '800' },
+  mapBadgeText: { color: Palette.actionOrange, fontSize: 10, fontWeight: '800' },
   expandBadge: {
     position: 'absolute',
     bottom: 10,
     right: 10,
-    backgroundColor: '#94C83D',
+    backgroundColor: Palette.actionOrange,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
@@ -214,28 +214,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  expandBadgeText: { color: '#141414', fontSize: 10, fontWeight: '800' },
+  expandBadgeText: { color: Palette.brandNavy, fontSize: 10, fontWeight: '800' },
   telemetryBox: {
-    backgroundColor: '#141414',
+    backgroundColor: Palette.brandNavy,
     borderRadius: BorderRadius.md,
     padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  telemetryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  telemetryText: { color: Palette.white, fontSize: 12, fontWeight: '600' },
   expandInline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
   },
-  expandInlineText: { color: '#94C83D', fontSize: 11, fontWeight: '700' },
+  expandInlineText: { color: Palette.actionOrange, fontSize: 11, fontWeight: '700' },
   stopsAheadBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FEF3C7',
-    borderColor: '#FCD34D',
+    backgroundColor: Palette.warningAmberBg,
+    borderColor: Palette.warningAmberBorder,
     borderWidth: 1,
     borderRadius: BorderRadius.md,
     paddingHorizontal: 10,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: '#92400E',
+    color: Palette.warningAmberText,
   },
 });
 

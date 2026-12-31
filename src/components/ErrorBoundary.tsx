@@ -2,6 +2,7 @@ import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureError } from '@/services/sentry';
+import { AppColors } from '@/constants/theme';
 
 interface Props {
   children: ReactNode;
@@ -56,40 +57,40 @@ export class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: AppColors.lightGrey,
     justifyContent: 'center',
     padding: 24,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 16,
     padding: 24,
     gap: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: AppColors.borderGreyLight,
   },
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#111827',
+    color: AppColors.primaryTextLight,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: '#4B5563',
+    color: AppColors.secondaryTextLight,
     textAlign: 'center',
     lineHeight: 20,
   },
   button: {
     marginTop: 8,
-    backgroundColor: '#FF6B00',
+    backgroundColor: AppColors.actionOrange,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: AppColors.white,
     fontSize: 14,
     fontWeight: '700',
   },
